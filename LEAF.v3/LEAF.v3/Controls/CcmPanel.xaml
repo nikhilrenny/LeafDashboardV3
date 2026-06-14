@@ -1,0 +1,110 @@
+<UserControl x:Class="Leaf.Controls.CcmPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel>
+        <TextBlock Style="{StaticResource SecLabel}" Text="CCM-200 CROSS-VALIDATION"/>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <!-- Header -->
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Grid.Column="0" Symbol="DataHistogram24"
+                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" Margin="0,0,8,0"/>
+                    <TextBlock Grid.Column="1" Text="Opti-Sciences CCM-200"
+                               FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <Border Grid.Column="2"
+                            Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="7,2"
+                            VerticalAlignment="Center" HorizontalAlignment="Left">
+                        <TextBlock Text="reference instrument" FontSize="10"
+                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                    </Border>
+                    <ui:Button Grid.Column="3" Content="Clear" Appearance="Secondary" FontSize="11" Padding="9,4"/>
+                </Grid>
+                <!-- Inputs 2×2 -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition/>
+                        <RowDefinition Height="8"/>
+                        <RowDefinition/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Grid.Column="0">
+                        <TextBlock Text="CCI reading" Style="{StaticResource Lbl}" Margin="0,0,0,3"/>
+                        <ui:TextBox PlaceholderText="e.g. 14.2"
+                                    Text="{Binding CcmCci, UpdateSourceTrigger=PropertyChanged}"
+                                    FontFamily="Cascadia Code"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="0" Grid.Column="2">
+                        <TextBlock Text="Species / cultivar" Style="{StaticResource Lbl}" Margin="0,0,0,3"/>
+                        <ui:TextBox PlaceholderText="e.g. Ficus lyrata"
+                                    Text="{Binding CcmSpecies, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="0">
+                        <TextBlock Text="Leaf position" Style="{StaticResource Lbl}" Margin="0,0,0,3"/>
+                        <ui:TextBox PlaceholderText="e.g. 3rd from apex"
+                                    Text="{Binding CcmLeafPosition, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="2">
+                        <TextBlock Text="Notes" Style="{StaticResource Lbl}" Margin="0,0,0,3"/>
+                        <ui:TextBox PlaceholderText="optional"
+                                    Text="{Binding CcmNotes, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </Grid>
+                <!-- Stats strip -->
+                <Border BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}"
+                        BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
+                    <UniformGrid Rows="1" Columns="4">
+                        <Border CornerRadius="6" Padding="10,8" Margin="0,0,4,0"
+                                Background="{ui:ThemeResource ControlFillColorDefaultBrush}">
+                            <StackPanel>
+                                <TextBlock Text="CCM CCI" Style="{StaticResource Lbl}"/>
+                                <TextBlock Text="{Binding CciDisplay}" FontSize="16" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                <TextBlock Text="from instrument" Style="{StaticResource Lbl}" Margin="0,1,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="6" Padding="10,8" Margin="2,0"
+                                Background="{ui:ThemeResource ControlFillColorDefaultBrush}">
+                            <StackPanel>
+                                <TextBlock Text="LEAF CIre" Style="{StaticResource Lbl}"/>
+                                <TextBlock Text="{Binding LeafCireDisplay}" FontSize="16" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                <TextBlock Text="red-edge index" Style="{StaticResource Lbl}" Margin="0,1,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="6" Padding="10,8" Margin="2,0"
+                                Background="{ui:ThemeResource ControlFillColorDefaultBrush}">
+                            <StackPanel>
+                                <TextBlock Text="Δ vs last" Style="{StaticResource Lbl}"/>
+                                <TextBlock Text="{Binding DeltaDisplay}" FontSize="16" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                <TextBlock Text="same species" Style="{StaticResource Lbl}" Margin="0,1,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="6" Padding="10,8" Margin="4,0,0,0"
+                                Background="{ui:ThemeResource ControlFillColorDefaultBrush}">
+                            <StackPanel>
+                                <TextBlock Text="Pairs" Style="{StaticResource Lbl}"/>
+                                <TextBlock Text="{Binding PairCount}" FontSize="16" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="of " Style="{StaticResource Lbl}"/>
+                                    <TextBlock Text="{Binding PairTarget}" Style="{StaticResource Lbl}"/>
+                                    <TextBlock Text=" target" Style="{StaticResource Lbl}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                </Border>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,7 +1,49 @@
 ﻿<Page x:Class="Leaf.Views.InspectPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:vm="clr-namespace:Leaf.ViewModels"
+      xmlns:ctrl="clr-namespace:Leaf.Controls"
       Background="Transparent">
-    <TextBlock Text="Inspect — coming soon" Margin="20"
-               Foreground="Gray" FontSize="14"/>
+
+	<Page.DataContext>
+		<vm:InspectViewModel/>
+	</Page.DataContext>
+
+	<Grid>
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="*"/>
+		</Grid.RowDefinitions>
+
+		<!-- ── Topbar ── -->
+		<Border Grid.Row="0" BorderThickness="0,0,0,1"
+                BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}"
+                Padding="16,10">
+			<Grid>
+				<TextBlock Text="Inspect" FontSize="14" FontWeight="Medium" VerticalAlignment="Center"/>
+				<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+					<TextBlock FontFamily="Cascadia Code" FontSize="11" Margin="0,0,10,0"
+                               Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
+                               VerticalAlignment="Center">
+						<Run Text="{Binding CaptureId}"/>
+						<Run Text=" · "/>
+						<Run Text="{Binding Timestamp}"/>
+					</TextBlock>
+					<ui:Button Content="Analyse →" Appearance="Secondary" FontSize="12" Padding="10,5"/>
+				</StackPanel>
+			</Grid>
+		</Border>
+
+		<!-- ── Body ── -->
+		<ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+			<StackPanel Margin="16,14,16,16">
+
+				<ctrl:SpectrumTileStrip Margin="0,0,0,12"/>
+				<ctrl:FluorescenceCard  Margin="0,0,0,12"/>
+				<ctrl:ChannelDiagnosticsGrid/>
+
+			</StackPanel>
+		</ScrollViewer>
+	</Grid>
 </Page>

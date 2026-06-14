@@ -1,0 +1,113 @@
+<UserControl x:Class="Leaf.Controls.FluorescenceCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Border Style="{StaticResource Card}"
+            BorderThickness="4,1,1,1"
+            BorderBrush="#3A7BD5">
+        <StackPanel>
+            <TextBlock Style="{StaticResource SecLabel}" Text="FLUORESCENCE — PSII EFFICIENCY"/>
+
+            <!-- F0 / Fm / Fv mini tiles -->
+            <UniformGrid Rows="1" Columns="3" Margin="0,0,0,14">
+                <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                        CornerRadius="6" Padding="10,8" Margin="0,0,4,0">
+                    <StackPanel>
+                        <TextBlock Text="F₀" Style="{StaticResource Lbl}"/>
+                        <TextBlock Text="{Binding F0Display}" FontSize="16" FontWeight="SemiBold"
+                                   FontFamily="Cascadia Code" Margin="0,2,0,0"/>
+                        <TextBlock Text="dark-adapted" Style="{StaticResource Lbl}" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                        CornerRadius="6" Padding="10,8" Margin="2,0">
+                    <StackPanel>
+                        <TextBlock Text="Fm" Style="{StaticResource Lbl}"/>
+                        <TextBlock Text="{Binding FmDisplay}" FontSize="16" FontWeight="SemiBold"
+                                   FontFamily="Cascadia Code" Margin="0,2,0,0"/>
+                        <TextBlock Text="saturating pulse" Style="{StaticResource Lbl}" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                        CornerRadius="6" Padding="10,8" Margin="4,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Fv" Style="{StaticResource Lbl}"/>
+                        <TextBlock Text="{Binding FvDisplay}" FontSize="16" FontWeight="SemiBold"
+                                   FontFamily="Cascadia Code" Margin="0,2,0,0"/>
+                        <TextBlock Text="Fm − F₀" Style="{StaticResource Lbl}" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Fv/Fm large value -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
+                <TextBlock Text="Fv/Fm" Style="{StaticResource Lbl}"
+                           VerticalAlignment="Bottom" Margin="0,0,10,4"/>
+                <TextBlock Text="{Binding FvFm}" FontSize="36" FontWeight="Light"
+                           FontFamily="Cascadia Code">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{ui:ThemeResource TextFillColorPrimaryBrush}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding FvFmHealthy}" Value="True">
+                                    <Setter Property="Foreground" Value="#1D9E75"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding FvFmMild}" Value="True">
+                                    <Setter Property="Foreground" Value="#BA7517"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+
+            <!-- Range bar -->
+            <Grid Height="8" Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="60*"/>
+                    <ColumnDefinition Width="15*"/>
+                    <ColumnDefinition Width="10*"/>
+                    <ColumnDefinition Width="15*"/>
+                </Grid.ColumnDefinitions>
+                <Rectangle Grid.Column="0" Fill="#30D85A30" RadiusX="3" RadiusY="3"/>
+                <Rectangle Grid.Column="1" Fill="#30BA7517"/>
+                <Rectangle Grid.Column="2" Fill="#301D9E75"/>
+                <Rectangle Grid.Column="3" Fill="#309A9A9A" RadiusX="3" RadiusY="3"/>
+            </Grid>
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="60*"/>
+                    <ColumnDefinition Width="15*"/>
+                    <ColumnDefinition Width="10*"/>
+                    <ColumnDefinition Width="15*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="stressed &lt;0.60"  FontSize="10"
+                           Style="{StaticResource Lbl}" HorizontalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="mild" FontSize="10"
+                           Style="{StaticResource Lbl}" HorizontalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="healthy" FontSize="10"
+                           Foreground="#1D9E75"         HorizontalAlignment="Center"/>
+                <TextBlock Grid.Column="3" Text="&gt;0.85" FontSize="10"
+                           Style="{StaticResource Lbl}" HorizontalAlignment="Center"/>
+            </Grid>
+
+            <!-- Status -->
+            <TextBlock Text="{Binding FvFmStatus}" FontSize="13" FontWeight="Medium">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding FvFmHealthy}" Value="True">
+                                <Setter Property="Foreground" Value="#1D9E75"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding FvFmMild}" Value="True">
+                                <Setter Property="Foreground" Value="#BA7517"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </StackPanel>
+    </Border>
+</UserControl>
+    
