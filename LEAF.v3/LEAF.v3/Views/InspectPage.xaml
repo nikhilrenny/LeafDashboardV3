@@ -30,8 +30,9 @@
 						<Run Text=" · "/>
 						<Run Text="{Binding Timestamp}"/>
 					</TextBlock>
-					<ui:Button Content="Analyse →" Appearance="Secondary" FontSize="12" Padding="10,5"/>
-				</StackPanel>
+                    <ui:Button Content="Analyse →" Appearance="Secondary" FontSize="12" Padding="10,5"
+						Click="OnAnalyseClick"/>
+                </StackPanel>
 			</Grid>
 		</Border>
 

@@ -1,6 +1,6 @@
 # LEAF Dashboard v3 — Project State
 
-> Last updated: 2026-06-14
+> Last updated: 2026-06-15
 
 ---
 
@@ -45,16 +45,14 @@
 - `AppSettings` plain class — `SettingsStore.Load()` / `Save()` pattern
 - `Capture.Channels = IReadOnlyDictionary<ChannelId, double>`
 - All index/matrix computation inline in VMs (no engine classes yet)
-- `MeasureViewModel` creates its own `new SimulatorDevice()` — Settings sliders push to DI device (`App.Get<IDevice>()`) which is a separate instance. Wire up in next session.
+- `MeasureViewModel` uses `App.Get<IDevice>()` — shares the DI singleton so Settings sliders affect captures
 - Scroll wheel: `ScrollViewerBehavior` attached DP + `UIElement.PreviewMouseWheel` class handler with accumulated target
+- **Navigation pattern:** `App.Get<INavigationService>().Navigate(typeof(TargetPage))` works from anywhere. Requires `App.Get<INavigationService>().SetNavigationControl(NavView)` called in `MainWindow` constructor — already done. Use this pattern for all future nav wiring.
 
 ---
 
 ## Parked / next
 
-- Wire `MeasureViewModel` to use `App.Get<IDevice>()` instead of `new SimulatorDevice()` so Settings sliders affect captures
-- Inspect → Analyse → navigation button wiring
-- History row click → navigate to Inspect
 - CSV export (History topbar button — not wired)
 - SerialDevice implementation (after hardware arrives)
 - Phase 1: Leaf.Core project split (ADR 011)

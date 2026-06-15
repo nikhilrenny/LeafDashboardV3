@@ -8,7 +8,7 @@ namespace Leaf.ViewModels;
 
 public partial class MeasureViewModel : ObservableObject
 {
-    private readonly IDevice _device = new SimulatorDevice();
+    private readonly IDevice _device = App.Get<IDevice>();
     private readonly DispatcherTimer _ccmTimer;
 
     // Topbar

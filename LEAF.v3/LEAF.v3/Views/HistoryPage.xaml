@@ -31,9 +31,10 @@
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
 					</Border>
 				</StackPanel>
-				<ui:Button HorizontalAlignment="Right" Content="Export CSV"
-                           Appearance="Secondary" FontSize="12" Padding="10,5"/>
-			</Grid>
+                <ui:Button HorizontalAlignment="Right" Content="Export CSV"
+				   Appearance="Secondary" FontSize="12" Padding="10,5"
+				   Command="{Binding ExportCsvCommand}"/>	
+            </Grid>
 		</Border>
 
 		<!-- ── Filter bar ── -->
