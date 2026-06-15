@@ -1,6 +1,5 @@
 using System.Windows.Controls;
 using System.Windows.Media;
-using Leaf.Services;
 using ScottPlot;
 using ScottPlot.Plottables;
 

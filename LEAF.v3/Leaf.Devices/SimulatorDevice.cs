@@ -1,4 +1,4 @@
-﻿namespace Leaf.Services;
+﻿namespace Leaf.Devices;
 
 using Leaf.Core;
 

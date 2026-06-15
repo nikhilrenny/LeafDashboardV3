@@ -1,7 +1,7 @@
 ﻿using Leaf;
 using Leaf.Core;
 
-namespace Leaf.Services;
+namespace Leaf.Devices;
 
 public interface IDevice
 {
