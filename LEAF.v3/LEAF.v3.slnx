@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="Leaf.Core/Leaf.Core.csproj" Id="c1fbf0bc-31ef-4d3e-b294-bb8810e28e78" />
   <Project Path="LEAF.v3/LEAF.v3.csproj" />
 </Solution>

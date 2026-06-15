@@ -1,4 +1,4 @@
-﻿namespace Leaf;
+﻿namespace Leaf.Core;
 
 public sealed record ChannelMeta(
     ChannelId Id,

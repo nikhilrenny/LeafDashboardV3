@@ -1,4 +1,6 @@
-﻿namespace Leaf.Services;
+using Leaf.Core;
+
+namespace Leaf.Core.Services;
 
 public class AppSettings
 {
@@ -26,7 +28,7 @@ public class AppSettings
     public MatrixFormula MatrixFormula { get; set; } = MatrixFormula.Ndi;
     public MatrixAxisOrder MatrixOrder { get; set; } = MatrixAxisOrder.Wavelength;
 
-    // Disabled channels (Clear + NIR broadband off by default)
+    // Disabled channels
     public HashSet<ChannelId> DisabledChannels { get; set; } =
         [ChannelId.AS7343_Clear, ChannelId.AS7343_NIR];
 }

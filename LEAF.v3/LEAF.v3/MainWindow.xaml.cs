@@ -9,7 +9,7 @@ public partial class MainWindow : FluentWindow
     public MainWindow()
     {
         InitializeComponent();
-        App.Get<INavigationService>().SetNavigationControl(NavView); 
+        App.Get<INavigationService>().SetNavigationControl(NavView);
     }
 
     protected override void OnContentRendered(EventArgs e)

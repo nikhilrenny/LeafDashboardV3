@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using Leaf.Core.Services;
 using Leaf.Services;
 using Leaf.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,7 +44,7 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         await _host.StartAsync();
-        SettingsStore.Load();
+        Settings = SettingsStore.Load();
         CaptureStore.Instance.LoadFromDisk();
         RegisterScrollWheelFix();
         Get<MainWindow>().Show();
@@ -61,9 +62,6 @@ public partial class App : Application
     public static AppSettings Settings { get; private set; } = new();
 
     // ── Smooth scroll-wheel fix ───────────────────────────────
-    // Accumulates the target offset across rapid wheel events so
-    // each notch extends the animation rather than restarting it.
-
     private static readonly Dictionary<ScrollViewer, double> _scrollTargets = [];
 
     private static void RegisterScrollWheelFix()
@@ -83,7 +81,6 @@ public partial class App : Application
 
         e.Handled = true;
 
-        // If already animating use the in-flight target, otherwise current offset
         if (!_scrollTargets.TryGetValue(sv, out var target))
             target = sv.VerticalOffset;
 
@@ -92,8 +89,8 @@ public partial class App : Application
 
         var anim = new DoubleAnimation
         {
-            To             = target,
-            Duration       = TimeSpan.FromMilliseconds(400),
+            To = target,
+            Duration = TimeSpan.FromMilliseconds(400),
             EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut },
         };
         anim.Completed += (_, _) => _scrollTargets.Remove(sv);

@@ -1,5 +1,7 @@
 ﻿namespace Leaf.Services;
 
+using Leaf.Core;
+
 public sealed class SimulatorDevice : IDevice
 {
     public bool IsConnected => true;
