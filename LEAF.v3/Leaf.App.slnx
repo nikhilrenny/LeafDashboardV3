@@ -1,5 +1,5 @@
 <Solution>
   <Project Path="Leaf.Core/Leaf.Core.csproj" Id="c1fbf0bc-31ef-4d3e-b294-bb8810e28e78" />
   <Project Path="Leaf.Devices/Leaf.Devices.csproj" Id="6deb6010-ed31-47b1-84c7-be2f22531f67" />
-  <Project Path="LEAF.v3/LEAF.v3.csproj" />
+  <Project Path="Leaf.App/Leaf.App.csproj" />
 </Solution>
