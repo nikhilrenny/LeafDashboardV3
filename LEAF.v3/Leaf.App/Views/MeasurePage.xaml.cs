@@ -2,6 +2,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using ScottPlot;
 using ScottPlot.Plottables;
+using Leaf.ViewModels;
 
 namespace Leaf.Views;
 
@@ -21,16 +22,24 @@ public partial class MeasurePage : Page
     ];
 
     private readonly Dictionary<double, double> _wlToX = new();
+    private bool _chartUnlocked = false;
 
     public MeasurePage()
     {
         InitializeComponent();
         ApplyTheme();
+        SpectrumPlot.Visibility = System.Windows.Visibility.Hidden;
         CaptureStore.Instance.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(CaptureStore.Selected))
+            {
+                _chartUnlocked = true;
                 Dispatcher.Invoke(RefreshChart);
+            }
         };
+        CaptureStore.Instance.CaptureAdded += (_, _) => _chartUnlocked = true;
+        if (DataContext is MeasureViewModel vm)
+            vm.ReferenceFrameTaken += (_, _) => { _chartUnlocked = true; Dispatcher.Invoke(RefreshChart); };
         RefreshChart();
     }
 
@@ -54,7 +63,8 @@ public partial class MeasurePage : Page
         _wlToX.Clear();
 
         var capture = CaptureStore.Instance.Selected;
-        if (capture is null) { SpectrumPlot.Refresh(); return; }
+        if (capture is null || !_chartUnlocked) { SpectrumPlot.Refresh(); return; }
+        SpectrumPlot.Visibility = System.Windows.Visibility.Visible;
 
         var bars = new List<Bar>();
         double x = 0;
@@ -76,17 +86,13 @@ public partial class MeasurePage : Page
         }
 
         plot.Add.Bars(bars);
+        plot.Axes.SetLimitsX(-0.8, x - 0.2);
 
-        var ticks = SpectralChannels
-            .Where(id => capture.Channels.ContainsKey(id))
-            .Select((id, i) => new ScottPlot.Tick(
-                (double)i, ChannelRegistry.ById[id].WavelengthNm?.ToString() ?? ""))
-            .ToArray();
-        plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericManual(ticks);
-        plot.Axes.Bottom.TickLabelStyle.FontSize = 9;
-        plot.Axes.Bottom.TickLabelStyle.Rotation = -35;
+        plot.Axes.Bottom.TickLabelStyle.IsVisible = false;
+        plot.Axes.Bottom.MajorTickStyle.Length = 0;
+        plot.Axes.Bottom.MinorTickStyle.Length = 0;
         plot.Axes.Left.IsVisible = false;
-        plot.Axes.SetLimitsY(0, 1.15);
+        plot.Axes.SetLimitsY(0, 1.05);
 
         DrawAnnotations(plot, capture.Channels);
         SpectrumPlot.Refresh();
@@ -98,7 +104,7 @@ public partial class MeasurePage : Page
         var troughColor = new ScottPlot.Color(0xD8, 0x5A, 0x30);
         var inflColor = new ScottPlot.Color(0xBA, 0x75, 0x17);
         var zoneColor = new ScottPlot.Color(0x1D, 0x9E, 0x75, 28);
-        var nirColor = new ScottPlot.Color(0x1D, 0x76, 0x9E, 140);
+        var nirColor = new ScottPlot.Color(0x1D, 0x76, 0x9E, 220);
 
         var greenBands = new[] { ChannelId.AS7343_F4_515, ChannelId.AS7343_F5_550,
                                   ChannelId.AS7343_FY_555, ChannelId.AS7343_F6_600 };
@@ -132,7 +138,7 @@ public partial class MeasurePage : Page
             var line = plot.Add.Line(nirXs.Min() - 0.4, nirVals.Average(),
                                      nirXs.Max() + 0.4, nirVals.Average());
             line.LineColor = nirColor;
-            line.LineWidth = 1.5f;
+            line.LineWidth = 2.5f;
             line.LinePattern = LinePattern.Dashed;
         }
     }
@@ -157,7 +163,7 @@ public partial class MeasurePage : Page
 
         var t = plot.Add.Text(label, x, y);
         t.LabelStyle.ForeColor = color;
-        t.LabelStyle.FontSize = 10;
+        t.LabelStyle.FontSize = 18;
         t.LabelStyle.Bold = true;
         t.LabelStyle.Alignment = Alignment.LowerCenter;
         t.LabelStyle.OffsetY = -16;

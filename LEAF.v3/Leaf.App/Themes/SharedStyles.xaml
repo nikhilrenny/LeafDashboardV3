@@ -22,6 +22,53 @@
         <Setter Property="Margin"     Value="0,0,0,8"/>
     </Style>
 
+    <Style x:Key="SectionHeader" TargetType="Border">
+        <Setter Property="BorderThickness" Value="2,0,0,0"/>
+        <Setter Property="BorderBrush"     Value="#1D9E75"/>
+        <Setter Property="Padding"         Value="8,0,0,0"/>
+        <Setter Property="Margin"          Value="0,0,0,8"/>
+    </Style>
+
     <BooleanToVisibilityConverter x:Key="BTV"/>
+
+    <!-- Inline-editable TextBox that looks like plain text -->
+    <Style x:Key="StripEdit" TargetType="TextBox">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="FontFamily" Value="Cascadia Code"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Foreground" Value="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="bd" Background="Transparent"
+                            BorderThickness="0" BorderBrush="Transparent">
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Hidden"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="bd" Property="BorderThickness" Value="0,0,0,1"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="#1D9E75"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Clickable text for cycling values -->
+    <Style x:Key="GainCycle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Cascadia Code"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Foreground" Value="#1D9E75"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="TextDecorations" Value="Underline"/>
+    </Style>
 
 </ResourceDictionary>

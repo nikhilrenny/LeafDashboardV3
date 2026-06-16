@@ -68,7 +68,7 @@
 		</Border>
 
 		<!-- ── Body ── -->
-		<ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+		<ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
 			<StackPanel Margin="16,14,16,16">
 				<ctrl:IndicesPanel Visibility="{Binding IndicesVisible}"/>
 				<ctrl:MatrixPanel  Visibility="{Binding MatrixVisible}"/>

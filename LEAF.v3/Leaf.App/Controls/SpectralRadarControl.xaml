@@ -1,0 +1,15 @@
+<UserControl x:Class="Leaf.Controls.SpectralRadarControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Border Style="{StaticResource Card}">
+        <StackPanel>
+            <TextBlock Style="{StaticResource SecLabel}" Text="SPECTRAL FINGERPRINT"/>
+            <TextBlock FontSize="11" Margin="0,-4,0,8"
+                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}">
+                Normalised per-region reflectance profile
+            </TextBlock>
+            <Canvas x:Name="RadarCanvas" Height="210"/>
+        </StackPanel>
+    </Border>
+</UserControl>

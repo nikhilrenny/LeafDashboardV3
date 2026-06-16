@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <RootNamespace>Leaf</RootNamespace>
+    <ApplicationIcon>Assets\leaf.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -52,6 +53,14 @@
 
   <ItemGroup>
     <Folder Include="Services\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\leaf.ico" />
+    <Resource Include="Assets\leaf-mark.png" />
+    <Resource Include="Assets\leaf-mark-32.png" />
+    <Resource Include="Assets\wordmark.png" />
+    <Resource Include="Assets\wordmark-h32.png" />
   </ItemGroup>
 
 </Project>

@@ -1,8 +1,10 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
-using System.Text.RegularExpressions;
+using Leaf.Core.Services;
 
 namespace Leaf.ViewModels;
+
+public enum ChannelFlag { Ok, Low, NearSat }
 
 public sealed class ChannelRow
 {
@@ -11,17 +13,47 @@ public sealed class ChannelRow
     public string ValueText { get; init; } = "";
     public double HeadroomFraction { get; init; }
     public string HeadroomPct { get; init; } = "";
+    public double SnrDb { get; init; }
+    public string SnrDbText { get; init; } = "";
+    public string SnrLevel { get; init; } = "high";
+    public ChannelFlag Flag { get; init; } = ChannelFlag.Ok;
+    public string FlagText { get; init; } = "ok";
+}
+
+public sealed class StressSignal
+{
+    public string Signal { get; init; } = "";
+    public string Value { get; init; } = "";
+    public string Status { get; init; } = "";
+    public string StatusClass { get; init; } = "ok";
+    public string DotColor => StatusClass switch { "warn" => "#BA7517", "bad" => "#D85A30", _ => "#1D9E75" };
+}
+
+public sealed class HeatmapGroup
+{
+    public string Source { get; init; } = "";
+    public IReadOnlyList<ChannelRow> Rows { get; init; } = [];
 }
 
 public partial class InspectViewModel : ObservableObject
 {
-    private const double AdcMax = 65535.0;
+    private const double Noise = 0.02;
 
     // Topbar
     [ObservableProperty] private string _captureId = "—";
     [ObservableProperty] private string _timestamp = "—";
 
-    // Tiles — same property names as SpectrumTileStrip bindings
+    // Context strip
+    [ObservableProperty] private string _as7343Context = "";
+    [ObservableProperty] private string _as7263Context = "";
+    [ObservableProperty] private string _fluorContext = "";
+    [ObservableProperty] private string _darkFrameAge = "—";
+    [ObservableProperty] private string _whiteRefAge = "—";
+    [ObservableProperty] private bool _darkFrameStale = false;
+    [ObservableProperty] private bool _whiteRefStale = false;
+    [ObservableProperty] private bool _showDarkWarn = false;
+
+    // Spectral tiles (kept for stress matrix + FluorescenceCard bindings)
     [ObservableProperty] private string _greenPeak = "—";
     [ObservableProperty] private string _greenPeakSub = "reflectance maximum";
     [ObservableProperty] private string _redTrough = "—";
@@ -32,20 +64,67 @@ public partial class InspectViewModel : ObservableObject
     [ObservableProperty] private bool _fvFmMild = false;
     [ObservableProperty] private string _redEdge = "—";
     [ObservableProperty] private string _redEdgeSub = "inflection wavelength";
+    private double _fvFmValue = -1;
 
-    // Fluorescence card
+    // FluorescenceCard + OjipCurveControl
     [ObservableProperty] private string _f0Display = "—";
     [ObservableProperty] private string _fmDisplay = "—";
     [ObservableProperty] private string _fvDisplay = "—";
     [ObservableProperty] private bool _hasFluorescence = false;
+    [ObservableProperty] private double _f0Value = 0;
+    [ObservableProperty] private double _fmValue = 0;
 
-    // Per-channel rows, one collection per source
+    // Quality tiles
+    [ObservableProperty] private int _captureScore = 0;
+    [ObservableProperty] private string _captureScoreLabel = "—";
+    [ObservableProperty] private string _fmF0Text = "—";
+    [ObservableProperty] private bool _fmF0Healthy = false;
+    [ObservableProperty] private string _phiPText = "—";
+    [ObservableProperty] private double _phiPFraction = 0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TotalChannels), nameof(HasLow), nameof(HasNearSat))]
+    private int _okCount = 0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TotalChannels), nameof(HasLow), nameof(HasNearSat))]
+    private int _lowCount = 0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TotalChannels), nameof(HasLow), nameof(HasNearSat))]
+    private int _nearSatCount = 0;
+
+    public int TotalChannels => OkCount + LowCount + NearSatCount;
+    public bool HasLow => LowCount > 0;
+    public bool HasNearSat => NearSatCount > 0;
+
+    // Energy partitioning
+    [ObservableProperty] private double _phiP = 0;
+    [ObservableProperty] private double _phiNpq = 0;
+    [ObservableProperty] private double _phiF = 0;
+    [ObservableProperty] private string _phiPPct = "—";
+    [ObservableProperty] private string _phiNpqPct = "—";
+    [ObservableProperty] private string _phiFPct = "—";
+    [ObservableProperty] private string _energySummary = "";
+
+    // Spectral fingerprint radar axes (0–1 normalised)
+    [ObservableProperty] private double _radarUvBlue = 0;
+    [ObservableProperty] private double _radarGreen = 0;
+    [ObservableProperty] private double _radarRed = 0;
+    [ObservableProperty] private double _radarRedEdge = 0;
+    [ObservableProperty] private double _radarNir = 0;
+    [ObservableProperty] private double _radarFluor = 0;
+
+    // Collections
     public ObservableCollection<ChannelRow> As7343Rows { get; } = [];
     public ObservableCollection<ChannelRow> As7263Rows { get; } = [];
     public ObservableCollection<ChannelRow> FluorRows { get; } = [];
+    public ObservableCollection<StressSignal> StressSignals { get; } = [];
+    public ObservableCollection<HeatmapGroup> HeatmapGroups { get; } = [];
 
     public InspectViewModel()
     {
+        UpdateContextStrip();
         CaptureStore.Instance.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(CaptureStore.Selected))
@@ -63,6 +142,9 @@ public partial class InspectViewModel : ObservableObject
         UpdateTiles(ch);
         UpdateFluorescence(ch);
         UpdateChannelRows(ch);
+        UpdateStressMatrix(ch);
+        UpdateRadarAxes(ch);
+        UpdateQualityTiles();
     }
 
     private void ClearAll()
@@ -70,15 +152,31 @@ public partial class InspectViewModel : ObservableObject
         CaptureId = Timestamp = "—";
         GreenPeak = RedTrough = FvFm = RedEdge = "—";
         F0Display = FmDisplay = FvDisplay = "—";
-        FvFmHealthy = FvFmMild = HasFluorescence = false;
-        FvFmStatus = "";
+        FvFmHealthy = FvFmMild = HasFluorescence = ShowDarkWarn = false;
+        FvFmStatus = ""; _fvFmValue = -1;
+        FmF0Text = PhiPText = "—"; FmF0Healthy = false;
+        PhiP = PhiNpq = PhiF = PhiPFraction = F0Value = FmValue = 0;
+        PhiPPct = PhiNpqPct = PhiFPct = "—"; EnergySummary = "";
+        RadarUvBlue = RadarGreen = RadarRed = RadarRedEdge = RadarNir = RadarFluor = 0;
+        CaptureScore = OkCount = LowCount = NearSatCount = 0;
+        CaptureScoreLabel = "—";
         As7343Rows.Clear(); As7263Rows.Clear(); FluorRows.Clear();
+        StressSignals.Clear(); HeatmapGroups.Clear();
+    }
+
+    private void UpdateContextStrip()
+    {
+        var s = SettingsStore.Load();
+        As7343Context = $"AS7343 gain {s.As7343Gain}× · {s.As7343IntegrationMs} ms";
+        As7263Context = $"AS7263 gain {s.As7263Gain}×";
+        FluorContext = $"Fluor {s.FluorPulseCurrentMa} mA · {s.FluorPulseDurationMs} ms";
+        // TODO: wire DarkFrameAge/WhiteRefAge once reference-frame timestamps are tracked
     }
 
     private void UpdateTiles(IReadOnlyDictionary<ChannelId, double> ch)
     {
-        var greenBands = new[] { ChannelId.AS7343_F4_515, ChannelId.AS7343_F5_550,
-                                  ChannelId.AS7343_FY_555, ChannelId.AS7343_F6_600 };
+        var greenBands = new[] { ChannelId.AS7343_F4_515, ChannelId.AS7343_FY_555,
+                                  ChannelId.AS7343_F5_550, ChannelId.AS7343_F6_600 };
         var peak = greenBands.Where(ch.ContainsKey).OrderByDescending(id => ch[id]).FirstOrDefault();
         if (peak != default)
         { GreenPeak = $"{ChannelRegistry.ById[peak].WavelengthNm} nm"; GreenPeakSub = "strong"; }
@@ -96,40 +194,57 @@ public partial class InspectViewModel : ObservableObject
 
     private void UpdateFluorescence(IReadOnlyDictionary<ChannelId, double> ch)
     {
-        if (ch.TryGetValue(ChannelId.Fluor_F0, out var f0) &&
-            ch.TryGetValue(ChannelId.Fluor_Fm, out var fm) && fm > 0)
+        if (!ch.TryGetValue(ChannelId.Fluor_F0, out var f0) ||
+            !ch.TryGetValue(ChannelId.Fluor_Fm, out var fm) || fm <= 0)
         {
-            double fv = fm - f0;
-            double ratio = fv / fm;
-            F0Display = $"{f0:F0}"; FmDisplay = $"{fm:F0}"; FvDisplay = $"{fv:F0}";
-            FvFm = ratio.ToString("F2");
-            FvFmStatus = ratio >= 0.75 ? "healthy PSII" : ratio >= 0.60 ? "mild stress" : "stressed";
-            FvFmHealthy = ratio >= 0.75;
-            FvFmMild = ratio >= 0.60 && ratio < 0.75;
-            HasFluorescence = true;
+            HasFluorescence = false; FvFm = "—"; FvFmStatus = "";
+            FvFmHealthy = FvFmMild = false; _fvFmValue = -1;
+            FmF0Text = "—"; FmF0Healthy = false; F0Value = FmValue = 0;
+            PhiP = PhiNpq = PhiF = PhiPFraction = 0;
+            PhiPPct = PhiNpqPct = PhiFPct = "—"; EnergySummary = ""; PhiPText = "—";
+            return;
         }
-        else
-        {
-            HasFluorescence = false;
-            FvFm = "—"; FvFmStatus = ""; FvFmHealthy = false; FvFmMild = false;
-        }
+        double fv = fm - f0, ratio = fv / fm;
+        _fvFmValue = ratio;
+        F0Value = f0; FmValue = fm;
+        F0Display = $"{f0:F0}"; FmDisplay = $"{fm:F0}"; FvDisplay = $"{fv:F0}";
+        FvFm = ratio.ToString("F2");
+        FvFmStatus = ratio >= 0.75 ? "healthy PSII" : ratio >= 0.60 ? "mild stress" : "stressed";
+        FvFmHealthy = ratio >= 0.75;
+        FvFmMild = ratio >= 0.60 && ratio < 0.75;
+        HasFluorescence = true;
+
+        double fmF0 = fm / Math.Max(f0, 1e-9);
+        FmF0Text = $"{fmF0:F2}×"; FmF0Healthy = fmF0 >= 3.0;
+
+        double pF = f0 / fm, pP = ratio, pNPQ = Math.Max(0.0, 1.0 - pP - pF);
+        PhiP = pP; PhiNpq = pNPQ; PhiF = pF;
+        PhiPPct = $"{pP * 100:F0}%"; PhiNpqPct = $"{pNPQ * 100:F0}%"; PhiFPct = $"{pF * 100:F0}%";
+        PhiPFraction = pP; PhiPText = PhiPPct;
+        EnergySummary = $"φP + φNPQ + φF = 100%  ·  derived from Fv/Fm = {ratio:F2}";
     }
 
     private void UpdateChannelRows(IReadOnlyDictionary<ChannelId, double> ch)
     {
         As7343Rows.Clear(); As7263Rows.Clear(); FluorRows.Clear();
-
         foreach (var meta in ChannelRegistry.All)
         {
             if (!ch.TryGetValue(meta.Id, out var val)) continue;
-            double headroom = 1.0 - Math.Min(val / AdcMax, 1.0);
+            double v01 = Math.Clamp(val, 0.0, 1.0), headroom = 1.0 - v01;
+            double snr = v01 > 1e-4 ? Math.Clamp(20.0 * Math.Log10(v01 / Noise), 0.0, 50.0) : 0.0;
+            var flag = headroom < 0.05 ? ChannelFlag.NearSat : snr < 15.0 ? ChannelFlag.Low : ChannelFlag.Ok;
             var row = new ChannelRow
             {
                 Name = meta.Name,
                 Wavelength = meta.WavelengthNm.HasValue ? $"{meta.WavelengthNm} nm" : "—",
-                ValueText = $"{val:F0}",
+                ValueText = $"{v01:F3}",
                 HeadroomFraction = headroom,
                 HeadroomPct = $"{headroom * 100:F0}%",
+                SnrDb = snr,
+                SnrDbText = $"{snr:F0}",
+                SnrLevel = snr >= 30 ? "high" : snr >= 20 ? "mid" : "low",
+                Flag = flag,
+                FlagText = flag switch { ChannelFlag.NearSat => "near-sat", ChannelFlag.Low => "low", _ => "ok" },
             };
             switch (meta.Source)
             {
@@ -138,5 +253,92 @@ public partial class InspectViewModel : ObservableObject
                 case Source.Fluorescence: FluorRows.Add(row); break;
             }
         }
+        HeatmapGroups.Clear();
+        if (As7343Rows.Count > 0) HeatmapGroups.Add(new HeatmapGroup { Source = "AS7343", Rows = [.. As7343Rows] });
+        if (As7263Rows.Count > 0) HeatmapGroups.Add(new HeatmapGroup { Source = "AS7263", Rows = [.. As7263Rows] });
+        if (FluorRows.Count > 0) HeatmapGroups.Add(new HeatmapGroup { Source = "Fluor", Rows = [.. FluorRows] });
+    }
+
+    private void UpdateStressMatrix(IReadOnlyDictionary<ChannelId, double> ch)
+    {
+        StressSignals.Clear();
+        StressSignals.Add(new StressSignal
+        {
+            Signal = "PSII efficiency",
+            Value = _fvFmValue >= 0 ? FvFm : "—",
+            Status = _fvFmValue >= 0.75 ? "healthy" : _fvFmValue >= 0.60 ? "mild" : _fvFmValue >= 0 ? "stressed" : "—",
+            StatusClass = _fvFmValue >= 0.75 ? "ok" : _fvFmValue >= 0.60 ? "warn" : "bad",
+        });
+        StressSignals.Add(new StressSignal
+        {
+            Signal = "Chlorophyll status",
+            Value = RedEdge,
+            Status = RedEdgeSub == "in healthy band" ? "in range" : "check range",
+            StatusClass = RedEdgeSub == "in healthy band" ? "ok" : "warn",
+        });
+        if (ch.TryGetValue(ChannelId.AS7263_U_760, out var u760) && ch.TryGetValue(ChannelId.AS7263_W_860, out var w860))
+        {
+            double slope = w860 - u760;
+            StressSignals.Add(new StressSignal
+            {
+                Signal = "Cell turgor (NIR slope)",
+                Value = $"{slope:+0.00;-0.00}",
+                Status = slope >= 0 ? "normal" : "low",
+                StatusClass = slope >= 0 ? "ok" : "warn",
+            });
+        }
+        if (ch.TryGetValue(ChannelId.AS7343_F4_515, out var r515) && ch.TryGetValue(ChannelId.AS7343_FY_555, out var r555))
+        {
+            double denom = r515 + r555, pri = denom > 1e-6 ? (r515 - r555) / denom : 0;
+            bool ok = pri is >= -0.15 and <= 0.05;
+            StressSignals.Add(new StressSignal
+            {
+                Signal = "Light-use efficiency",
+                Value = $"PRI {pri:+0.00;-0.00}",
+                Status = ok ? "in range" : "outside range",
+                StatusClass = ok ? "ok" : "warn",
+            });
+        }
+        if (ch.TryGetValue(ChannelId.Fluor_F0, out var f0s) && ch.TryGetValue(ChannelId.Fluor_Fm, out var fms) && f0s > 1e-9)
+        {
+            double r = fms / f0s;
+            StressSignals.Add(new StressSignal
+            {
+                Signal = "Rxn centre opening",
+                Value = $"{r:F2}×",
+                Status = r >= 3.0 ? "open" : "limited",
+                StatusClass = r >= 3.0 ? "ok" : "warn",
+            });
+        }
+    }
+
+    private void UpdateRadarAxes(IReadOnlyDictionary<ChannelId, double> ch)
+    {
+        static double Avg(IReadOnlyDictionary<ChannelId, double> d, params ChannelId[] ids)
+            => ids.Where(d.ContainsKey).Select(id => d[id]).DefaultIfEmpty(0).Average();
+
+        // UV-Blue: divide by 0.20 so typical healthy value (~0.13) maps to ~65% on radar
+        RadarUvBlue = Math.Clamp(Avg(ch, ChannelId.AS7343_F1_405, ChannelId.AS7343_F2_425, ChannelId.AS7343_FZ_450) / 0.20, 0, 1);
+        RadarGreen = Math.Clamp(Avg(ch, ChannelId.AS7343_F4_515, ChannelId.AS7343_FY_555, ChannelId.AS7343_F5_550), 0, 1);
+        RadarRed = Math.Clamp(Avg(ch, ChannelId.AS7343_FXL_640, ChannelId.AS7343_F7_690), 0, 1);
+        RadarRedEdge = Math.Clamp(Avg(ch, ChannelId.AS7343_F8_745, ChannelId.AS7263_T_730, ChannelId.AS7263_U_760), 0, 1);
+        RadarNir = Math.Clamp(Avg(ch, ChannelId.AS7263_V_810, ChannelId.AS7263_W_860), 0, 1);
+        RadarFluor = Math.Clamp(_fvFmValue >= 0 ? _fvFmValue : 0, 0, 1);
+    }
+
+    private void UpdateQualityTiles()
+    {
+        int ok = 0, low = 0, nearSat = 0;
+        foreach (var row in As7343Rows.Concat(As7263Rows).Concat(FluorRows))
+            switch (row.Flag) { case ChannelFlag.Ok: ok++; break; case ChannelFlag.Low: low++; break; case ChannelFlag.NearSat: nearSat++; break; }
+        OkCount = ok; LowCount = low; NearSatCount = nearSat;
+        int score = 100;
+        if (ShowDarkWarn) score -= 10;
+        score -= Math.Min(low * 5, 20);
+        score -= Math.Min(nearSat * 15, 30);
+        CaptureScore = Math.Max(score, 0);
+        int warns = low + nearSat;
+        string grade = CaptureScore >= 85 ? "Good" : CaptureScore >= 70 ? "Fair" : "Poor";
+        CaptureScoreLabel = warns > 0 ? $"{grade} · {warns} warning{(warns > 1 ? "s" : "")}" : grade;
     }
 }

@@ -1,7 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
 using System.Windows.Threading;
+using Leaf.Core.Services;
+using Leaf.Views;
+using Wpf.Ui;
 
 namespace Leaf.ViewModels;
 
@@ -46,12 +50,67 @@ public partial class MeasureViewModel : ObservableObject
     [ObservableProperty] private int _pairCount = 0;
     [ObservableProperty] private int _pairTarget = 20;
 
+    public string As7343Config => $"gain {App.Settings.As7343Gain}× · {App.Settings.As7343IntegrationMs} ms";
+    public string As7263Config => $"gain {App.Settings.As7263Gain}×";
+    public string FluorConfig  => $"{App.Settings.FluorPulseCurrentMa} mA · {App.Settings.FluorPulseDurationMs} ms";
+
+    public static readonly List<int> GainOptions = [4, 16, 64];
+
+    [ObservableProperty] private bool _sensorConfigExpanded = false;
+    [ObservableProperty] private int _sensorAs7343Gain;
+    [ObservableProperty] private int _sensorAs7343IntMs;
+    [ObservableProperty] private int _sensorAs7263Gain;
+    [ObservableProperty] private int _sensorFluorCurrentMa;
+    [ObservableProperty] private int _sensorFluorDurationMs;
+
+    partial void OnSensorAs7343GainChanged(int v)    { App.Settings.As7343Gain = v;           SettingsStore.Save(App.Settings); OnPropertyChanged(nameof(As7343Config)); }
+    partial void OnSensorAs7343IntMsChanged(int v)   { App.Settings.As7343IntegrationMs = v;  SettingsStore.Save(App.Settings); OnPropertyChanged(nameof(As7343Config)); }
+    partial void OnSensorAs7263GainChanged(int v)    { App.Settings.As7263Gain = v;           SettingsStore.Save(App.Settings); OnPropertyChanged(nameof(As7263Config)); }
+    partial void OnSensorFluorCurrentMaChanged(int v){ App.Settings.FluorPulseCurrentMa = v;  SettingsStore.Save(App.Settings); OnPropertyChanged(nameof(FluorConfig)); }
+    partial void OnSensorFluorDurationMsChanged(int v){ App.Settings.FluorPulseDurationMs = v; SettingsStore.Save(App.Settings); OnPropertyChanged(nameof(FluorConfig)); }
+
+    [RelayCommand]
+    private void ToggleSensorConfig() => SensorConfigExpanded = !SensorConfigExpanded;
+
+    [RelayCommand]
+    private void CycleAs7343Gain() => SensorAs7343Gain = SensorAs7343Gain switch { 4 => 16, 16 => 64, _ => 4 };
+
+    [RelayCommand]
+    private void CycleAs7263Gain() => SensorAs7263Gain = SensorAs7263Gain switch { 4 => 16, 16 => 64, _ => 4 };
+
+    private int _sessionCaptureCount = 0;
+    [ObservableProperty] private string _sessionCaptureText = "—";
+
+    public ObservableCollection<string> PreviousSpecies { get; } = [];
+
     public MeasureViewModel()
     {
         _ccmTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
         _ccmTimer.Tick += (_, _) => { _ccmTimer.Stop(); SaveCcm(); };
         _pairTarget = App.Settings.CcmCalibrationTarget;
+        _sensorAs7343Gain    = App.Settings.As7343Gain;
+        _sensorAs7343IntMs   = App.Settings.As7343IntegrationMs;
+        _sensorAs7263Gain    = App.Settings.As7263Gain;
+        _sensorFluorCurrentMa  = App.Settings.FluorPulseCurrentMa;
+        _sensorFluorDurationMs = App.Settings.FluorPulseDurationMs;
+        LoadPreviousSpecies();
     }
+
+    private void LoadPreviousSpecies()
+    {
+        var species = CaptureStore.Instance.Captures
+            .Select(c => c.Ccm?.Species)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(s => s)
+            .ToList();
+        PreviousSpecies.Clear();
+        foreach (var s in species) PreviousSpecies.Add(s!);
+    }
+
+    [RelayCommand]
+    private void NavigateToInspect()
+        => App.Get<INavigationService>().Navigate(typeof(InspectPage));
 
     [RelayCommand]
     private async Task CaptureAsync()
@@ -59,6 +118,8 @@ public partial class MeasureViewModel : ObservableObject
         var channels = await _device.ReadAsync();
         var capture = new Capture { Channels = channels };
         CaptureStore.Instance.Add(capture);
+        _sessionCaptureCount++;
+        SessionCaptureText = $"Capture {_sessionCaptureCount} of session";
         CaptureId = capture.CaptureId;
         Timestamp = capture.CapturedAtUtc.ToLocalTime().ToString("HH:mm:ss");
         HasCapture = true;
@@ -67,11 +128,14 @@ public partial class MeasureViewModel : ObservableObject
         UpdateTiles(channels);
     }
 
+    public event EventHandler? ReferenceFrameTaken;
+
     [RelayCommand]
     private void TakeDarkFrame()
     {
         _darkFrameTime = DateTime.Now;
         RefreshFrameAges();
+        ReferenceFrameTaken?.Invoke(this, EventArgs.Empty);
     }
 
     [RelayCommand]
@@ -79,11 +143,12 @@ public partial class MeasureViewModel : ObservableObject
     {
         _whiteRefTime = DateTime.Now;
         RefreshFrameAges();
+        ReferenceFrameTaken?.Invoke(this, EventArgs.Empty);
     }
 
     private void RefreshFrameAges()
     {
-        int staleMin = App.Settings.CcmStalenessMinutes;
+        int staleMin = Math.Max(1, App.Settings.CcmStalenessMinutes);
         if (_darkFrameTime is DateTime d)
         {
             var age = DateTime.Now - d;
@@ -124,6 +189,8 @@ public partial class MeasureViewModel : ObservableObject
         CaptureStore.Instance.PatchCcm(cap.CaptureId, r);
         CciDisplay = string.IsNullOrWhiteSpace(CcmCci) ? "—" : $"{cci:F1}";
         PairCount = CaptureStore.Instance.Captures.Count(c => c.Ccm?.Cci.HasValue == true);
+        if (!string.IsNullOrWhiteSpace(CcmSpecies) && !PreviousSpecies.Contains(CcmSpecies, StringComparer.OrdinalIgnoreCase))
+            PreviousSpecies.Add(CcmSpecies);
     }
 
     private void UpdateTiles(IReadOnlyDictionary<ChannelId, double> ch)

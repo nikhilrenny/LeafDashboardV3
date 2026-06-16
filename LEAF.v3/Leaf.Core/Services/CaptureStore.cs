@@ -25,6 +25,7 @@ public sealed class CaptureStore : INotifyPropertyChanged
         CaptureSerializer.Append(c);
         Selected = c;
         OnPropertyChanged(nameof(Captures));
+        CaptureAdded?.Invoke(this, c);
     }
 
     public void PatchCcm(string captureId, CcmReading reading)
@@ -47,6 +48,7 @@ public sealed class CaptureStore : INotifyPropertyChanged
         OnPropertyChanged(nameof(Selected));
     }
 
+    public event EventHandler<Capture>? CaptureAdded;
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropertyChanged([CallerMemberName] string? n = null)
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));

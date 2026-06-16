@@ -1,10 +1,10 @@
 # LEAF Dashboard v3 — Project State
 
-> Last updated: 2026-06-15
+> Last updated: 2026-06-16
 
 ---
 
-## Status: All 5 pages complete + Leaf.Core / Leaf.Devices split done
+## Status: All 5 pages complete + Leaf.Core / Leaf.Devices / Leaf.App split done
 
 ---
 
@@ -15,14 +15,14 @@
 - `App.xaml.cs` — DI host, smooth scroll fix, startup navigation to Measure
 - `Themes/SharedStyles.xaml` — Card, Lbl, SecLabel, BTV styles merged globally
 - `WindowBackdropType="None"` + solid `#1C1C1C` background (Mica removed)
-- `GlobalUsings.cs` in LEAF.v3 — `Leaf.Core`, `Leaf.Core.Services`, `Leaf.Devices`
+- `GlobalUsings.cs` in Leaf.App — `Leaf.Core`, `Leaf.Core.Services`, `Leaf.Devices`
 
 ### Solution structure (3 projects)
 | Project | Contents | WPF? |
 |---|---|---|
 | `Leaf.Core` | Models, enums, CaptureStore, CaptureSerializer, SettingsStore, AppSettings | ❌ |
 | `Leaf.Devices` | IDevice, SimulatorDevice | ❌ |
-| `LEAF.v3` | Views, ViewModels, Controls, Converters, App, MainWindow | ✅ |
+| `Leaf.App` | Views, ViewModels, Controls, Converters, App, MainWindow | ✅ |
 
 ### Models (Leaf.Core/Models/)
 `Capture`, `ChannelId`, `ChannelMeta`, `ChannelRegistry`, `Source`, `Kind`, `CcmReading`
@@ -33,7 +33,7 @@
 ### Devices (Leaf.Devices/)
 `IDevice`, `SimulatorDevice`
 
-### Controls (all in LEAF.v3/Controls/)
+### Controls (all in Leaf.App/Controls/)
 `SpectrumTileStrip`, `ReferenceFrameCard`, `CcmPanel`, `InspectHintBanner`,
 `FluorescenceCard`, `ChannelDiagnosticsGrid`, `IndicesPanel`, `MatrixPanel`
 
@@ -62,7 +62,7 @@
 
 ## Parked / next
 
-- Phase 3: Rename `LEAF.v3` → `Leaf.App`, update namespaces + XAML x:Class attributes
-- Phase 4: `Leaf.Core.Tests` xUnit project
+- ~~Phase 3: Rename `LEAF.v3` → `Leaf.App`~~ ✅ done 2026-06-16
+- Phase 4: `Leaf.Core.Tests` xUnit project — in progress
 - CSV export wiring (button exists, command implemented — verify end-to-end)
 - SerialDevice implementation (after hardware arrives)

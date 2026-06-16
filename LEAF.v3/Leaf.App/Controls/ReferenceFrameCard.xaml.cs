@@ -53,5 +53,15 @@ public partial class ReferenceFrameCard : UserControl
         set => SetValue(RefreshCommandProperty, value);
     }
 
+    public static readonly DependencyProperty HintTextProperty =
+        DependencyProperty.Register(nameof(HintText), typeof(string), typeof(ReferenceFrameCard),
+            new PropertyMetadata(string.Empty));
+
+    public string HintText
+    {
+        get => (string)GetValue(HintTextProperty);
+        set => SetValue(HintTextProperty, value);
+    }
+
     public ReferenceFrameCard() => InitializeComponent();
 }

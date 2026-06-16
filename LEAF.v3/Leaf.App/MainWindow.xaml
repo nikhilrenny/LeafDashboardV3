@@ -10,13 +10,20 @@
     Background="#1C1C1C"
     WindowStartupLocation="CenterScreen">
 
-    <Grid>
+    <Grid ClipToBounds="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="LEAF"/>
+        <!-- TitleBar with wordmark aligned to nav pane -->
+        <ui:TitleBar x:Name="TitleBarControl" Grid.Row="0" Title="">
+            <ui:TitleBar.Header>
+                <Image Source="/Assets/wordmark-h32.png" Height="18"
+                       VerticalAlignment="Center" Margin="0,7,0,0"
+                       HorizontalAlignment="Left" Width="80"/>
+            </ui:TitleBar.Header>
+        </ui:TitleBar>
 
         <ui:NavigationView
             x:Name="NavView"

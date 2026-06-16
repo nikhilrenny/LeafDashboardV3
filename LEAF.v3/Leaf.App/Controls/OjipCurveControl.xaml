@@ -1,0 +1,89 @@
+<UserControl x:Class="Leaf.Controls.OjipCurveControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Border Style="{StaticResource Card}" BorderThickness="3,0,0,0" BorderBrush="#9472f5">
+        <StackPanel>
+            <TextBlock Style="{StaticResource SecLabel}" Text="OJIP FLUORESCENCE TRANSIENT"/>
+
+            <!-- F0 / Fm / Fv / Fv/Fm mini tiles -->
+            <UniformGrid Rows="1" Columns="4" Margin="0,0,0,10">
+                <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                        CornerRadius="6" Padding="8,6" Margin="0,0,4,0">
+                    <StackPanel>
+                        <TextBlock Text="F₀" Style="{StaticResource Lbl}"/>
+                        <TextBlock Text="{Binding F0Display}" FontSize="14" FontWeight="SemiBold"
+                                   FontFamily="Cascadia Code" Margin="0,2,0,0"/>
+                        <TextBlock Text="dark-adapted" Style="{StaticResource Lbl}" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                        CornerRadius="6" Padding="8,6" Margin="2,0">
+                    <StackPanel>
+                        <TextBlock Text="Fm" Style="{StaticResource Lbl}"/>
+                        <TextBlock Text="{Binding FmDisplay}" FontSize="14" FontWeight="SemiBold"
+                                   FontFamily="Cascadia Code" Margin="0,2,0,0"/>
+                        <TextBlock Text="saturating pulse" Style="{StaticResource Lbl}" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                        CornerRadius="6" Padding="8,6" Margin="2,0">
+                    <StackPanel>
+                        <TextBlock Text="Fv" Style="{StaticResource Lbl}"/>
+                        <TextBlock Text="{Binding FvDisplay}" FontSize="14" FontWeight="SemiBold"
+                                   FontFamily="Cascadia Code" Margin="0,2,0,0"/>
+                        <TextBlock Text="Fm − F₀" Style="{StaticResource Lbl}" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border CornerRadius="6" Padding="8,6" Margin="4,0,0,0">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{ui:ThemeResource ControlFillColorDefaultBrush}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding FvFmHealthy}" Value="True">
+                                    <Setter Property="Background" Value="#151D9E75"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding FvFmMild}" Value="True">
+                                    <Setter Property="Background" Value="#15BA7517"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <TextBlock Text="Fv/Fm" Style="{StaticResource Lbl}"/>
+                        <TextBlock Text="{Binding FvFm}" FontSize="18" FontWeight="SemiBold"
+                                   FontFamily="Cascadia Code" Margin="0,2,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{ui:ThemeResource TextFillColorPrimaryBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FvFmHealthy}" Value="True">
+                                            <Setter Property="Foreground" Value="#1D9E75"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding FvFmMild}" Value="True">
+                                            <Setter Property="Foreground" Value="#BA7517"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding FvFmStatus}" Margin="0,1,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Lbl}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FvFmHealthy}" Value="True">
+                                            <Setter Property="Foreground" Value="#1D9E75"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- OJIP curve canvas -->
+            <Canvas x:Name="OjipCanvas" Height="168"/>
+        </StackPanel>
+    </Border>
+</UserControl>

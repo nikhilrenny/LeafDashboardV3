@@ -24,13 +24,17 @@
             <Grid>
                 <TextBlock Text="Measure" FontSize="14" FontWeight="Medium" VerticalAlignment="Center"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding SessionCaptureText}" FontSize="11"
+                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                    </Border>
                     <TextBlock FontFamily="Cascadia Code" FontSize="11" Margin="0,0,10,0"
                                Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
                                VerticalAlignment="Center">
                         <Run Text="{Binding CaptureId}"/><Run Text=" · "/><Run Text="{Binding Timestamp}"/>
                     </TextBlock>
-                    <ui:Button Content="Inspect" Icon="{ui:SymbolIcon Symbol=Eye20}"
-                               Appearance="Secondary" FontSize="12" Padding="10,5" Margin="0,0,6,0"/>
                     <ui:Button Content="Capture" Icon="{ui:SymbolIcon Symbol=Record20}"
                                Appearance="Primary" FontSize="12" Padding="10,5"
                                Command="{Binding CaptureCommand}"/>
@@ -39,21 +43,59 @@
         </Border>
 
         <!-- ── Body ── -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="16,14,16,16">
+
+                <!-- Sensor config strip — gain cycles on click, ms/mA inline editable -->
+                <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                        CornerRadius="6" Padding="10,7" Margin="0,0,0,10">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="AS7343  " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
+                        <TextBlock Text="gain " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Style="{StaticResource GainCycle}"
+                                   Text="{Binding SensorAs7343Gain, StringFormat='{}{0}×'}">
+                            <TextBlock.InputBindings>
+                                <MouseBinding MouseAction="LeftClick" Command="{Binding CycleAs7343GainCommand}"/>
+                            </TextBlock.InputBindings>
+                        </TextBlock>
+                        <TextBlock Text=" · " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBox Style="{StaticResource StripEdit}" Width="25"
+                                 Text="{Binding SensorAs7343IntMs, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Text=" ms     " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Text="AS7263  " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
+                        <TextBlock Text="gain " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Style="{StaticResource GainCycle}"
+                                   Text="{Binding SensorAs7263Gain, StringFormat='{}{0}×'}">
+                            <TextBlock.InputBindings>
+                                <MouseBinding MouseAction="LeftClick" Command="{Binding CycleAs7263GainCommand}"/>
+                            </TextBlock.InputBindings>
+                        </TextBlock>
+                        <TextBlock Text="     " FontFamily="Cascadia Code" FontSize="11"/>
+                        <TextBlock Text="Fluor  " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
+                        <TextBox Style="{StaticResource StripEdit}" Width="30"
+                                 Text="{Binding SensorFluorCurrentMa, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Text=" mA · " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBox Style="{StaticResource StripEdit}" Width="28"
+                                 Text="{Binding SensorFluorDurationMs, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Text=" ms" FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                </Border>
 
                 <ctrl:SpectrumTileStrip Margin="0,0,0,12"/>
 
-                <!-- Chart stays here — code-behind needs x:Name -->
-                <Border Style="{StaticResource Card}" Padding="12,10,12,8" Margin="0,0,0,12">
+                <!-- Chart -->
+                <Border x:Name="ChartCard" Style="{StaticResource Card}" Padding="12,10,12,8" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SecLabel}" Text="SPECTRAL RESPONSE — 405–860 NM"/>
-                        <sp:WpfPlot x:Name="SpectrumPlot" Height="200"/>
-                        <StackPanel Orientation="Horizontal" Margin="4,8,0,0">
+                        <Border Style="{StaticResource SectionHeader}">
+                            <TextBlock Style="{StaticResource SecLabel}" Margin="0"
+                                       Text="Spectral reflectance · 405–860 nm"/>
+                        </Border>
+                        <sp:WpfPlot x:Name="SpectrumPlot" Height="180"/>
+                        <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
                             <Rectangle Width="14" Height="3" Fill="#8070C0" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                            <TextBlock Text="AS7343" Style="{StaticResource Lbl}" Margin="0,0,12,0"/>
+                            <TextBlock Text="AS7343 (405–855 nm)" Style="{StaticResource Lbl}" Margin="0,0,12,0"/>
                             <Rectangle Width="14" Height="3" Fill="#8070C0" Opacity="0.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                            <TextBlock Text="AS7263" Style="{StaticResource Lbl}" Margin="0,0,12,0"/>
+                            <TextBlock Text="AS7263 (610–860 nm)" Style="{StaticResource Lbl}" Margin="0,0,12,0"/>
                             <Ellipse Width="8" Height="8" Stroke="#1D9E75" StrokeThickness="1.5" Fill="Transparent" VerticalAlignment="Center" Margin="0,0,4,0"/>
                             <TextBlock Text="Green peak" Style="{StaticResource Lbl}" Margin="0,0,12,0"/>
                             <Ellipse Width="8" Height="8" Stroke="#D85A30" StrokeThickness="1.5" Fill="Transparent" VerticalAlignment="Center" Margin="0,0,4,0"/>
@@ -69,7 +111,9 @@
                 </Border>
 
                 <!-- Reference frames -->
-                <TextBlock Style="{StaticResource SecLabel}" Text="REFERENCE FRAMES"/>
+                <Border Style="{StaticResource SectionHeader}">
+                    <TextBlock Style="{StaticResource SecLabel}" Margin="0" Text="REFERENCE FRAMES"/>
+                </Border>
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -80,17 +124,17 @@
                         Title="Dark frame" IconSymbol="WeatherMoon24"
                         IsStale="{Binding DarkFrameStale}"
                         AgeText="{Binding DarkFrameAge}"
+                        HintText="take before each session"
                         RefreshCommand="{Binding TakeDarkFrameCommand}"/>
                     <ctrl:ReferenceFrameCard Grid.Column="2"
                         Title="White reference" IconSymbol="WeatherSunny24"
                         IsStale="{Binding WhiteRefStale}"
                         AgeText="{Binding WhiteRefAge}"
+                        HintText="PTFE disc · measure before each capture"
                         RefreshCommand="{Binding TakeWhiteRefCommand}"/>
                 </Grid>
 
                 <ctrl:CcmPanel Margin="0,0,0,12" IsEnabled="{Binding HasCapture}"/>
-
-                <ctrl:InspectHintBanner/>
 
             </StackPanel>
         </ScrollViewer>

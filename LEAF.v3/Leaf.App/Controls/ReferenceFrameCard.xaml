@@ -32,6 +32,9 @@
                     </Ellipse>
                     <TextBlock Text="{Binding AgeText, ElementName=Self}" Style="{StaticResource Lbl}"/>
                 </StackPanel>
+                <TextBlock Text="{Binding HintText, ElementName=Self}" FontSize="10"
+                           Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"
+                           FontStyle="Italic" Margin="0,2,0,0"/>
             </StackPanel>
             <ui:Button Grid.Column="2" Appearance="Secondary" Padding="8,5"
                        Command="{Binding RefreshCommand, ElementName=Self}">
