@@ -17,7 +17,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding}" Width="36" FontSize="9"
+                                    <TextBlock Text="{Binding}" Width="34" FontSize="9"
                                                TextAlignment="Center" Style="{StaticResource Lbl}" Margin="1,0"/>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

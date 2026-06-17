@@ -29,12 +29,26 @@
                                         <!-- Symbol + status dot -->
                                         <Grid Margin="0,0,0,6">
                                             <TextBlock Text="{Binding Symbol}"
-                                                       FontFamily="Cascadia Code"
-                                                       FontSize="13" FontWeight="SemiBold"
-                                                       HorizontalAlignment="Left"/>
-                                            <Ellipse Width="7" Height="7" Fill="{Binding StatusBrush}"
-                                                     HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                     Margin="0,2,0,0"/>
+                                                    FontFamily="Cascadia Code"
+                                                    FontSize="13" FontWeight="SemiBold"
+                                                    HorizontalAlignment="Left"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                <Border Width="15" Height="15" CornerRadius="8"
+                                                        Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                                                        Cursor="Arrow" Margin="0,0,5,0"
+                                                        ToolTipService.InitialShowDelay="0">
+                                                    <Border.ToolTip>
+                                                        <ToolTip MaxWidth="220">
+                                                            <TextBlock Text="{Binding Description}"
+                               TextWrapping="Wrap" FontSize="11"/>
+                                                        </ToolTip>
+                                                    </Border.ToolTip>
+                                                    <TextBlock Text="i" FontSize="9" FontWeight="Medium"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
+                                                </Border>
+                                                <Ellipse Width="7" Height="7" Fill="{Binding StatusBrush}" Margin="0,2,0,0"/>
+                                            </StackPanel>
                                         </Grid>
                                         <!-- Value -->
                                         <TextBlock Text="{Binding ValueText}"

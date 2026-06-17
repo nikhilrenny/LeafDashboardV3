@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
-using System.Collections.ObjectModel;
 using Leaf.Core.Services;
+using System.Collections.ObjectModel;
+using System.Text.RegularExpressions;
 
 namespace Leaf.ViewModels;
 
@@ -52,6 +53,12 @@ public partial class InspectViewModel : ObservableObject
     [ObservableProperty] private bool _darkFrameStale = false;
     [ObservableProperty] private bool _whiteRefStale = false;
     [ObservableProperty] private bool _showDarkWarn = false;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NoCapture))]
+    private bool _hasCapture = false;
+
+    public bool NoCapture => !HasCapture;
 
     // Spectral tiles (kept for stress matrix + FluorescenceCard bindings)
     [ObservableProperty] private string _greenPeak = "—";
@@ -106,6 +113,7 @@ public partial class InspectViewModel : ObservableObject
     [ObservableProperty] private string _phiNpqPct = "—";
     [ObservableProperty] private string _phiFPct = "—";
     [ObservableProperty] private string _energySummary = "";
+    [ObservableProperty] private string _energySource = "";
 
     // Spectral fingerprint radar axes (0–1 normalised)
     [ObservableProperty] private double _radarUvBlue = 0;
@@ -130,15 +138,22 @@ public partial class InspectViewModel : ObservableObject
             if (e.PropertyName == nameof(CaptureStore.Selected))
                 Refresh(CaptureStore.Instance.Selected);
         };
-        Refresh(CaptureStore.Instance.Selected);
+        CaptureStore.Instance.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(CaptureStore.DarkFrameTime)
+                               or nameof(CaptureStore.WhiteFrameTime))
+                UpdateContextStrip();
+        };
     }
 
     private void Refresh(Capture? capture)
     {
         if (capture is null) { ClearAll(); return; }
+        HasCapture = true;
         CaptureId = capture.CaptureId;
         Timestamp = capture.CapturedAtUtc.ToLocalTime().ToString("HH:mm:ss");
         var ch = capture.Channels;
+        UpdateContextStrip();
         UpdateTiles(ch);
         UpdateFluorescence(ch);
         UpdateChannelRows(ch);
@@ -157,21 +172,47 @@ public partial class InspectViewModel : ObservableObject
         FmF0Text = PhiPText = "—"; FmF0Healthy = false;
         PhiP = PhiNpq = PhiF = PhiPFraction = F0Value = FmValue = 0;
         PhiPPct = PhiNpqPct = PhiFPct = "—"; EnergySummary = "";
+        EnergySource = "";
         RadarUvBlue = RadarGreen = RadarRed = RadarRedEdge = RadarNir = RadarFluor = 0;
         CaptureScore = OkCount = LowCount = NearSatCount = 0;
         CaptureScoreLabel = "—";
         As7343Rows.Clear(); As7263Rows.Clear(); FluorRows.Clear();
         StressSignals.Clear(); HeatmapGroups.Clear();
+        HasCapture = false;
     }
 
     private void UpdateContextStrip()
     {
         var s = SettingsStore.Load();
-        As7343Context = $"AS7343 gain {s.As7343Gain}× · {s.As7343IntegrationMs} ms";
-        As7263Context = $"AS7263 gain {s.As7263Gain}×";
-        FluorContext = $"Fluor {s.FluorPulseCurrentMa} mA · {s.FluorPulseDurationMs} ms";
-        // TODO: wire DarkFrameAge/WhiteRefAge once reference-frame timestamps are tracked
+        As7343Context = $"gain {s.As7343Gain}× · {s.As7343IntegrationMs} ms";
+        As7263Context = $"gain {s.As7263Gain}×";
+        FluorContext = $"{s.FluorPulseCurrentMa} mA · {s.FluorPulseDurationMs} ms";
+
+        int staleMin = Math.Max(1, s.CcmStalenessMinutes);
+
+        if (CaptureStore.Instance.DarkFrameTime is DateTime d)
+        {
+            var age = DateTime.Now - d;
+            DarkFrameAge = FormatAge(age);
+            DarkFrameStale = age.TotalMinutes > staleMin;
+        }
+        else { DarkFrameAge = "—"; DarkFrameStale = true; }
+
+        if (CaptureStore.Instance.WhiteFrameTime is DateTime w)
+        {
+            var age = DateTime.Now - w;
+            WhiteRefAge = FormatAge(age);
+            WhiteRefStale = age.TotalMinutes > staleMin;
+        }
+        else { WhiteRefAge = "—"; WhiteRefStale = true; }
+
+        ShowDarkWarn = DarkFrameStale;
     }
+
+    private static string FormatAge(TimeSpan a) =>
+        a.TotalSeconds < 60 ? "just now" :
+        a.TotalHours < 1 ? $"{(int)a.TotalMinutes}m ago" :
+                              $"{(int)a.TotalHours}h {a.Minutes}m ago";
 
     private void UpdateTiles(IReadOnlyDictionary<ChannelId, double> ch)
     {
@@ -207,7 +248,7 @@ public partial class InspectViewModel : ObservableObject
         double fv = fm - f0, ratio = fv / fm;
         _fvFmValue = ratio;
         F0Value = f0; FmValue = fm;
-        F0Display = $"{f0:F0}"; FmDisplay = $"{fm:F0}"; FvDisplay = $"{fv:F0}";
+        F0Display = $"{f0:F3}"; FmDisplay = $"{fm:F3}"; FvDisplay = $"{fv:F3}";
         FvFm = ratio.ToString("F2");
         FvFmStatus = ratio >= 0.75 ? "healthy PSII" : ratio >= 0.60 ? "mild stress" : "stressed";
         FvFmHealthy = ratio >= 0.75;
@@ -221,7 +262,8 @@ public partial class InspectViewModel : ObservableObject
         PhiP = pP; PhiNpq = pNPQ; PhiF = pF;
         PhiPPct = $"{pP * 100:F0}%"; PhiNpqPct = $"{pNPQ * 100:F0}%"; PhiFPct = $"{pF * 100:F0}%";
         PhiPFraction = pP; PhiPText = PhiPPct;
-        EnergySummary = $"φP + φNPQ + φF = 100%  ·  derived from Fv/Fm = {ratio:F2}";
+        EnergySummary = "φP + φNPQ + φF = 100%";
+        EnergySource = $"derived from Fv/Fm = {ratio:F2}";
     }
 
     private void UpdateChannelRows(IReadOnlyDictionary<ChannelId, double> ch)

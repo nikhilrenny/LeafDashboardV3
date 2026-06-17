@@ -67,12 +67,28 @@
 			</Grid>
 		</Border>
 
-		<!-- ── Body ── -->
-		<ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-			<StackPanel Margin="16,14,16,16">
-				<ctrl:IndicesPanel Visibility="{Binding IndicesVisible}"/>
-				<ctrl:MatrixPanel  Visibility="{Binding MatrixVisible}"/>
-			</StackPanel>
-		</ScrollViewer>
-	</Grid>
+        <!-- ── Body ── -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="16,14,16,16">
+
+                <Border Margin="0,60,0,0"
+                Visibility="{Binding NoCapture, Converter={StaticResource BTV}}">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="No capture loaded" FontSize="13" FontWeight="Medium"
+                           HorizontalAlignment="Center"
+                           Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Text="Take a capture on Measure, or select one from History"
+                           FontSize="11" HorizontalAlignment="Center" Margin="0,4,0,0"
+                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Visibility="{Binding HasCapture, Converter={StaticResource BTV}}">
+                    <ctrl:IndicesPanel Visibility="{Binding IndicesVisible}"/>
+                    <ctrl:MatrixPanel  Visibility="{Binding MatrixVisible}"/>
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </Page>

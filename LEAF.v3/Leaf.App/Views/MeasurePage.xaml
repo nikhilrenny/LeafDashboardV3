@@ -26,9 +26,9 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
                             BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}"
-                            BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="0,0,10,0">
+                            BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="0,0,10,0" RenderTransformOrigin="0.502,0.572">
                         <TextBlock Text="{Binding SessionCaptureText}" FontSize="11"
-                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" RenderTransformOrigin="0.535,0.607"/>
                     </Border>
                     <TextBlock FontFamily="Cascadia Code" FontSize="11" Margin="0,0,10,0"
                                Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"

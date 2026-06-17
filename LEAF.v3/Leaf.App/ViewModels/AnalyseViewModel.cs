@@ -27,6 +27,8 @@ public sealed class IndexCard
     public required bool InRange { get; init; }
     public required string RangeHint { get; init; }
 
+    public required string Description { get; init; }
+
     public SolidColorBrush StatusBrush => Available ? (InRange ? SGreen : SAmber) : SGray;
     public double AvailableOpacity => Available ? 1.0 : 0.4;
 }
@@ -74,6 +76,12 @@ public partial class AnalyseViewModel : ObservableObject
     [ObservableProperty] private Visibility _indicesVisible = Visibility.Visible;
     [ObservableProperty] private Visibility _matrixVisible = Visibility.Collapsed;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NoCapture))]
+    private bool _hasCapture = false;
+
+    public bool NoCapture => !HasCapture;
+
     public IReadOnlyList<IndexGroup> Groups { get; private set; } = [];
     public ObservableCollection<MatrixRow> MatrixRows { get; } = [];
     public string[] MatrixLabels { get; private set; } = [];
@@ -85,7 +93,7 @@ public partial class AnalyseViewModel : ObservableObject
             if (e.PropertyName == nameof(CaptureStore.Selected))
                 Refresh(CaptureStore.Instance.Selected);
         };
-        Refresh(CaptureStore.Instance.Selected);
+        
     }
 
     [RelayCommand]
@@ -104,8 +112,10 @@ public partial class AnalyseViewModel : ObservableObject
             Groups = []; OnPropertyChanged(nameof(Groups));
             MatrixLabels = []; OnPropertyChanged(nameof(MatrixLabels));
             MatrixRows.Clear();
+            HasCapture = false;
             return;
         }
+        HasCapture = true;
         CaptureId = capture.CaptureId;
         Timestamp = capture.CapturedAtUtc.ToLocalTime().ToString("HH:mm:ss");
         var ch = capture.Channels;
@@ -135,7 +145,7 @@ public partial class AnalyseViewModel : ObservableObject
     }
 
     private static IndexCard Card(string sym, string formula, double? val,
-                                   double min, double max, string hint)
+                               double min, double max, string hint, string desc = "")
     {
         bool avail = val.HasValue;
         bool inRange = avail && val!.Value >= min && val.Value <= max;
@@ -147,43 +157,50 @@ public partial class AnalyseViewModel : ObservableObject
             Available = avail,
             InRange = inRange,
             RangeHint = hint,
+            Description = desc,
         };
     }
 
     private static IReadOnlyList<IndexGroup> BuildGroups(IReadOnlyDictionary<ChannelId, double> ch)
     {
+        // ── Greenness ──
         var cire = Rat(ch, ChannelId.AS7263_U_760, ChannelId.AS7263_T_730) is double r ? r - 1 : (double?)null;
         IndexCard[] green =
         [
-            Card("NDVI",  "(R760−R690)/(R760+R690)", Ndi(ch, ChannelId.AS7343_F7_690, ChannelId.AS7263_U_760), 0.6, 1.0, "healthy 0.60–1.0"),
-            Card("GNDVI", "(R760−R555)/(R760+R555)", Ndi(ch, ChannelId.AS7343_FY_555, ChannelId.AS7263_U_760), 0.5, 0.9, "healthy 0.50–0.90"),
-            Card("NDRE",  "(R760−R730)/(R760+R730)", Ndi(ch, ChannelId.AS7263_T_730,  ChannelId.AS7263_U_760), 0.2, 0.5, "healthy 0.20–0.50"),
-            Card("CIre",  "(R760/R730)−1",           cire,                                                       1.0, 3.0, "healthy 1.0–3.0"),
+            Card("NDVI",  "(R760−R690)/(R760+R690)", Ndi(ch, ChannelId.AS7343_F7_690, ChannelId.AS7263_U_760), 0.6, 1.0, "healthy 0.60–1.0", "Normalized Difference Vegetation Index. Measures general plant greenness and biomass density."),
+            Card("GNDVI", "(R760−R555)/(R760+R555)", Ndi(ch, ChannelId.AS7343_FY_555, ChannelId.AS7263_U_760), 0.5, 0.9, "healthy 0.50–0.90", "Green NDVI. More sensitive than NDVI at high chlorophyll concentrations."),
+            Card("NDRE",  "(R760−R730)/(R760+R730)", Ndi(ch, ChannelId.AS7263_T_730,  ChannelId.AS7263_U_760), 0.2, 0.5, "healthy 0.20–0.50", "Red-edge variant. Tracks chlorophyll in the most stress-sensitive spectral region."),
+            Card("CIre",  "(R760/R730)−1",           cire,                                                       1.0, 3.0, "healthy 1.0–3.0", "Chlorophyll Index red-edge. Linear with chlorophyll content, does not saturate like red-band indices."),
         ];
 
+        // ── Stress ──
         var pri = Ndi(ch, ChannelId.AS7343_FY_555, ChannelId.AS7343_F4_515);
         IndexCard[] stress =
         [
-            Card("PRI", "(R515−R555)/(R515+R555)", pri is double p ? -p : null, -0.1, 0.1, "healthy −0.1 to +0.1"),
-            Card("WI",  "R810/R860 (proxy)",        Rat(ch, ChannelId.AS7263_V_810, ChannelId.AS7263_W_860), 0.9, 1.2, "healthy 0.90–1.20"),
+            Card("PRI", "(R515−R555)/(R515+R555)", pri is double p ? -p : null, -0.1, 0.1, "healthy −0.1 to +0.1", "Photochemical Reflectance Index. Tracks xanthophyll cycle and light-use efficiency in real time."),
+            Card("WI",  "R810/R860 (proxy)",        Rat(ch, ChannelId.AS7263_V_810, ChannelId.AS7263_W_860), 0.9, 1.2, "healthy 0.90–1.20", "Water Index proxy. NIR ratio sensitive to leaf hydration and turgor status."),
         ];
 
+        // ── Pigment — corrected CRI/ARI formulas ──
+        // CRI = (1/R515) − (1/R550)  — Gitelson carotenoid index
+        // ARI = (1/R550) − (1/R690)  — Gitelson anthocyanin index
         ch.TryGetValue(ChannelId.AS7343_F4_515, out var r515);
-        ch.TryGetValue(ChannelId.AS7343_FY_555, out var r555);
+        ch.TryGetValue(ChannelId.AS7343_F5_550, out var r550);
         ch.TryGetValue(ChannelId.AS7343_F7_690, out var r690);
-        double? cri = r515 > 0 && r690 > 0 ? (1.0 / r515) - (1.0 / r690) : null;
-        double? ari = r555 > 0 && r690 > 0 ? (1.0 / r555) - (1.0 / r690) : null;
+        double? cri = r515 > 0 && r550 > 0 ? (1.0 / r515) - (1.0 / r550) : null;
+        double? ari = r550 > 0 && r690 > 0 ? (1.0 / r550) - (1.0 / r690) : null;
         IndexCard[] pigment =
         [
-            Card("CRI", "(1/R515)−(1/R690)", cri, 0, 15, "higher = more carotenoids"),
-            Card("ARI", "(1/R555)−(1/R690)", ari, 0,  5, "higher = more anthocyanins"),
+            Card("CRI", "(1/R515)−(1/R550)", cri, 0, 8,   "higher = more carotenoids", "Carotenoid Reflectance Index. Elevated values indicate photoprotective pigment accumulation under stress."),
+            Card("ARI", "(1/R550)−(1/R690)", ari, 0, 0.2, "higher = more anthocyanins", "Anthocyanin Reflectance Index. Elevated under cold stress, nitrogen deficit, or senescence."),
         ];
 
+        // ── Fluorescence ──
         double? fvfm = null;
         if (ch.TryGetValue(ChannelId.Fluor_F0, out var f0) &&
             ch.TryGetValue(ChannelId.Fluor_Fm, out var fm) && fm > 0)
             fvfm = (fm - f0) / fm;
-        IndexCard[] fluor = [Card("Fv/Fm", "(Fm−F0)/Fm", fvfm, 0.75, 1.0, "healthy ≥0.75")];
+        IndexCard[] fluor = [Card("Fv/Fm", "(Fm−F0)/Fm", fvfm, 0.75, 1.0, "healthy ≥0.75", "Maximum quantum yield of PSII. Healthy plants converge on ~0.83 across all species. Values below 0.75 indicate stress.")];
 
         return
         [

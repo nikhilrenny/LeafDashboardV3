@@ -30,7 +30,6 @@
                         <Run Text=" · "/>
                         <Run Text="{Binding Timestamp}"/>
                     </TextBlock>
-
                 </StackPanel>
             </Grid>
         </Border>
@@ -41,69 +40,56 @@
             <StackPanel>
 
                 <!-- Context strip -->
-                <Border BorderThickness="0,0,0,1"
-                        BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}"
-                        Background="{ui:ThemeResource LayerOnMicaBaseAltFillColorTransparentBrush}"
-                        Padding="16,7">
-                    <WrapPanel Orientation="Horizontal">
-                        <Border CornerRadius="12" Padding="7,2" Margin="0,2,6,2"
-                                Background="#201D9E75" BorderThickness="1" BorderBrush="#401D9E75">
-                            <TextBlock Text="Simulator" FontSize="11" Foreground="#1D9E75"/>
-                        </Border>
-                        <TextBlock Text="·" FontSize="11" Margin="0,3,6,0"
+                <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                        CornerRadius="6" Padding="10,7" Margin="16,14,16,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="AS7343  " FontFamily="Cascadia Code" FontSize="11"
+                                   Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
+                        <TextBlock Text="{Binding As7343Context}" FontFamily="Cascadia Code" FontSize="11"
+                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Text="     AS7263  " FontFamily="Cascadia Code" FontSize="11"
+                                   Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
+                        <TextBlock Text="{Binding As7263Context}" FontFamily="Cascadia Code" FontSize="11"
+                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Text="     Fluor  " FontFamily="Cascadia Code" FontSize="11"
+                                   Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
+                        <TextBlock Text="{Binding FluorContext}" FontFamily="Cascadia Code" FontSize="11"
+                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Text="     ·     " FontFamily="Cascadia Code" FontSize="11"
                                    Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
-                        <Border CornerRadius="12" Padding="7,2" Margin="0,2,4,2" BorderThickness="1"
-                                BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}">
-                            <TextBlock Text="{Binding As7343Context}" FontSize="11"
-                                       Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
-                        </Border>
-                        <Border CornerRadius="12" Padding="7,2" Margin="0,2,4,2" BorderThickness="1"
-                                BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}">
-                            <TextBlock Text="{Binding As7263Context}" FontSize="11"
-                                       Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
-                        </Border>
-                        <Border CornerRadius="12" Padding="7,2" Margin="0,2,8,2" BorderThickness="1"
-                                BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}">
-                            <TextBlock Text="{Binding FluorContext}" FontSize="11"
-                                       Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
-                        </Border>
-                        <TextBlock Text="·" FontSize="11" Margin="0,3,8,0"
-                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,3,10,0">
-                            <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,4,0">
-                                <Ellipse.Style>
-                                    <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="#1D9E75"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding DarkFrameStale}" Value="True">
-                                                <Setter Property="Fill" Value="#BA7517"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Ellipse.Style>
-                            </Ellipse>
-                            <TextBlock FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                                <Run Text="Dark "/><Run Text="{Binding DarkFrameAge}"/>
-                            </TextBlock>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                            <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,4,0">
-                                <Ellipse.Style>
-                                    <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="#1D9E75"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding WhiteRefStale}" Value="True">
-                                                <Setter Property="Fill" Value="#BA7517"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Ellipse.Style>
-                            </Ellipse>
-                            <TextBlock FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                                <Run Text="White "/><Run Text="{Binding WhiteRefAge}"/>
-                            </TextBlock>
-                        </StackPanel>
-                    </WrapPanel>
+                        <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,5,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="#1D9E75"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding DarkFrameStale}" Value="True">
+                                            <Setter Property="Fill" Value="#BA7517"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock FontFamily="Cascadia Code" FontSize="11" Margin="0,0,12,0"
+                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
+                            <Run Text="Dark "/><Run Text="{Binding DarkFrameAge}"/>
+                        </TextBlock>
+                        <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,5,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="#1D9E75"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding WhiteRefStale}" Value="True">
+                                            <Setter Property="Fill" Value="#BA7517"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock FontFamily="Cascadia Code" FontSize="11"
+                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
+                            <Run Text="White "/><Run Text="{Binding WhiteRefAge}"/>
+                        </TextBlock>
+                    </StackPanel>
                 </Border>
 
                 <!-- Dark adaptation warning -->
@@ -119,7 +105,20 @@
                     </StackPanel>
                 </Border>
 
-                <StackPanel Margin="16,12,16,16">
+                <Border Margin="16,60,16,0"
+        Visibility="{Binding NoCapture, Converter={StaticResource BTV}}">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="No capture loaded" FontSize="13" FontWeight="Medium"
+                   HorizontalAlignment="Center"
+                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Text="Take a capture on Measure, or select one from History"
+                   FontSize="11" HorizontalAlignment="Center" Margin="0,4,0,0"
+                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Margin="16,10,16,16"
+            Visibility="{Binding HasCapture, Converter={StaticResource BTV}}">
 
                     <!-- Quality tiles -->
                     <Grid Margin="0,0,0,12">
@@ -185,6 +184,9 @@
                         </Border>
                     </Grid>
 
+                    <!-- Spectral chart -->
+                    <ctrl:SpectralLollipopControl Margin="0,0,0,12"/>
+
                     <!-- Row 2: OjipCurveControl + EnergyPartitionPanel -->
                     <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
@@ -205,8 +207,6 @@
                         <ctrl:SpectralRadarControl Grid.Column="1" Margin="5,0,0,0"/>
                     </Grid>
 
-                    <ctrl:SnrHeatmapPanel  Margin="0,0,0,12"/>
-                    <ctrl:FlagRibbon       Margin="0,0,0,12"/>
                     <ctrl:ChannelDiagnosticsGrid/>
 
                 </StackPanel>

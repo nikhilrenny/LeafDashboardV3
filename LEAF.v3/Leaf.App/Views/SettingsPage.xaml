@@ -3,6 +3,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:vm="clr-namespace:Leaf.ViewModels"
+      xmlns:sys="clr-namespace:System;assembly=mscorlib"
       Background="Transparent">
 
     <Page.DataContext>
@@ -15,21 +16,23 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- ── Topbar ── -->
+        <!-- Topbar -->
         <Border Grid.Row="0" BorderThickness="0,0,0,1"
                 BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}"
                 Padding="16,10">
             <TextBlock Text="Settings" FontSize="14" FontWeight="Medium"/>
         </Border>
 
-        <!-- ── Body ── -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <!-- Body -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="16,14,16,24">
 
-                <!-- ── Device ── -->
+                <!-- ── DEVICE ── -->
                 <TextBlock Style="{StaticResource SecLabel}" Text="DEVICE"/>
                 <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
+                        <!-- Device mode -->
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Device mode" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <Border HorizontalAlignment="Right"
@@ -66,6 +69,7 @@
                                 </StackPanel>
                             </Border>
                         </Grid>
+                        <!-- Serial port -->
                         <Grid Margin="0,0,0,12" IsEnabled="{Binding IsSerial}">
                             <TextBlock Text="Serial port" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <ui:TextBox HorizontalAlignment="Right" Width="140"
@@ -73,34 +77,41 @@
                                         Text="{Binding SerialPort, UpdateSourceTrigger=LostFocus}"
                                         FontFamily="Cascadia Code"/>
                         </Grid>
+                        <!-- AS7343 integration -->
                         <Grid Margin="0,0,0,8">
                             <TextBlock Text="AS7343 integration (ms)" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <ui:TextBox HorizontalAlignment="Right" Width="80"
                                         Text="{Binding As7343Integration, UpdateSourceTrigger=LostFocus}"
                                         FontFamily="Cascadia Code"/>
                         </Grid>
+                        <!-- AS7343 gain — sys:Int32 so SelectedItem matches int binding -->
                         <Grid Margin="0,0,0,8">
                             <TextBlock Text="AS7343 gain" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
-                            <ComboBox HorizontalAlignment="Right" Width="80" SelectedItem="{Binding As7343Gain}">
-                                <ComboBoxItem>4</ComboBoxItem>
-                                <ComboBoxItem>16</ComboBoxItem>
-                                <ComboBoxItem>64</ComboBoxItem>
+                            <ComboBox HorizontalAlignment="Right" Width="80"
+                                      SelectedItem="{Binding As7343Gain}">
+                                <sys:Int32>4</sys:Int32>
+                                <sys:Int32>16</sys:Int32>
+                                <sys:Int32>64</sys:Int32>
                             </ComboBox>
                         </Grid>
+                        <!-- AS7263 gain -->
                         <Grid Margin="0,0,0,8">
                             <TextBlock Text="AS7263 gain" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
-                            <ComboBox HorizontalAlignment="Right" Width="80" SelectedItem="{Binding As7263Gain}">
-                                <ComboBoxItem>4</ComboBoxItem>
-                                <ComboBoxItem>16</ComboBoxItem>
-                                <ComboBoxItem>64</ComboBoxItem>
+                            <ComboBox HorizontalAlignment="Right" Width="80"
+                                      SelectedItem="{Binding As7263Gain}">
+                                <sys:Int32>4</sys:Int32>
+                                <sys:Int32>16</sys:Int32>
+                                <sys:Int32>64</sys:Int32>
                             </ComboBox>
                         </Grid>
+                        <!-- Fluor pulse current -->
                         <Grid Margin="0,0,0,8">
                             <TextBlock Text="Fluor pulse current (mA)" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <ui:TextBox HorizontalAlignment="Right" Width="80"
                                         Text="{Binding FlourPulseCurrent, UpdateSourceTrigger=LostFocus}"
                                         FontFamily="Cascadia Code"/>
                         </Grid>
+                        <!-- Fluor pulse duration -->
                         <Grid>
                             <TextBlock Text="Fluor pulse duration (ms)" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <ui:TextBox HorizontalAlignment="Right" Width="80"
@@ -110,7 +121,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ── Simulator ── -->
+                <!-- ── SIMULATOR ── -->
                 <TextBlock Style="{StaticResource SecLabel}" Text="SIMULATOR"/>
                 <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
@@ -118,7 +129,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="200"/>
-                                <ColumnDefinition Width="40"/>
+                                <ColumnDefinition Width="44"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Chlorophyll health" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <Slider Grid.Column="1" Minimum="0" Maximum="1" TickFrequency="0.01"
@@ -131,7 +142,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="200"/>
-                                <ColumnDefinition Width="40"/>
+                                <ColumnDefinition Width="44"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Water stress" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <Slider Grid.Column="1" Minimum="0" Maximum="1" TickFrequency="0.01"
@@ -144,7 +155,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="200"/>
-                                <ColumnDefinition Width="40"/>
+                                <ColumnDefinition Width="44"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="PSII efficiency (Fv/Fm)" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <Slider Grid.Column="1" Minimum="0" Maximum="1" TickFrequency="0.01"
@@ -157,7 +168,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="200"/>
-                                <ColumnDefinition Width="40"/>
+                                <ColumnDefinition Width="44"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Noise level" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <Slider Grid.Column="1" Minimum="0" Maximum="0.2" TickFrequency="0.005"
@@ -169,9 +180,9 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ── CCM ── -->
+                <!-- ── CCM CROSS-VALIDATION ── -->
                 <TextBlock Style="{StaticResource SecLabel}" Text="CCM CROSS-VALIDATION"/>
-                <Border Style="{StaticResource Card}">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Default species" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
@@ -191,6 +202,274 @@
                                         Text="{Binding StalenessMinutes, UpdateSourceTrigger=LostFocus}"
                                         FontFamily="Cascadia Code"/>
                         </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ── ANALYSIS ── -->
+                <TextBlock Style="{StaticResource SecLabel}" Text="ANALYSIS"/>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <TextBlock Text="Matrix formula" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                            <Border HorizontalAlignment="Right"
+                                    Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                                    BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="1" CornerRadius="8" Padding="3">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Button Content="NDI" FontSize="11" Padding="8,3"
+                                               Command="{Binding SetMatrixFormulaCommand}" CommandParameter="Ndi">
+                                        <ui:Button.Style>
+                                            <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                <Setter Property="Appearance" Value="Secondary"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MatrixFormula}" Value="Ndi">
+                                                        <Setter Property="Appearance" Value="Primary"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:Button.Style>
+                                    </ui:Button>
+                                    <ui:Button Content="Ratio" FontSize="11" Padding="8,3" Margin="3,0,0,0"
+                                               Command="{Binding SetMatrixFormulaCommand}" CommandParameter="Ratio">
+                                        <ui:Button.Style>
+                                            <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                <Setter Property="Appearance" Value="Secondary"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MatrixFormula}" Value="Ratio">
+                                                        <Setter Property="Appearance" Value="Primary"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:Button.Style>
+                                    </ui:Button>
+                                    <ui:Button Content="Difference" FontSize="11" Padding="8,3" Margin="3,0,0,0"
+                                               Command="{Binding SetMatrixFormulaCommand}" CommandParameter="Difference">
+                                        <ui:Button.Style>
+                                            <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                <Setter Property="Appearance" Value="Secondary"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MatrixFormula}" Value="Difference">
+                                                        <Setter Property="Appearance" Value="Primary"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:Button.Style>
+                                    </ui:Button>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <Grid>
+                            <TextBlock Text="Channel ordering" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                            <Border HorizontalAlignment="Right"
+                                    Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                                    BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="1" CornerRadius="8" Padding="3">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Button Content="Wavelength" FontSize="11" Padding="8,3"
+                                               Command="{Binding SetMatrixOrderCommand}" CommandParameter="Wavelength">
+                                        <ui:Button.Style>
+                                            <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                <Setter Property="Appearance" Value="Secondary"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MatrixOrder}" Value="Wavelength">
+                                                        <Setter Property="Appearance" Value="Primary"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:Button.Style>
+                                    </ui:Button>
+                                    <ui:Button Content="Source" FontSize="11" Padding="8,3" Margin="3,0,0,0"
+                                               Command="{Binding SetMatrixOrderCommand}" CommandParameter="Source">
+                                        <ui:Button.Style>
+                                            <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                <Setter Property="Appearance" Value="Secondary"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MatrixOrder}" Value="Source">
+                                                        <Setter Property="Appearance" Value="Primary"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:Button.Style>
+                                    </ui:Button>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ── ACTIVE CHANNELS ── -->
+                <TextBlock Style="{StaticResource SecLabel}" Text="ACTIVE CHANNELS"/>
+                <TextBlock Text="Disabled channels are excluded from captures and index calculations."
+           Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+
+                <!-- AS7343 -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="AS7343" FontSize="12" FontWeight="Medium" VerticalAlignment="Center"/>
+                            <ui:Button HorizontalAlignment="Right" FontSize="11" Padding="8,3" Content="All"
+                       Command="{Binding ToggleGroupAllCommand}" CommandParameter="AS7343">
+                                <ui:Button.Style>
+                                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                        <Setter Property="Appearance" Value="Secondary"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding As7343AllOn}" Value="True">
+                                                <Setter Property="Appearance" Value="Primary"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:Button.Style>
+                            </ui:Button>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding As7343Channels}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsEnabled}"
+                              HorizontalAlignment="Left" Margin="0,0,6,6">
+                                        <CheckBox.Template>
+                                            <ControlTemplate TargetType="CheckBox">
+                                                <Border x:Name="Bd" CornerRadius="6" Padding="10,5"
+                                        BorderThickness="1.5" BorderBrush="#383838"
+                                        Background="Transparent" Cursor="Hand">
+                                                    <TextBlock x:Name="Tb" Text="{Binding Label}"
+                                               FontSize="11" FontFamily="Cascadia Code"
+                                               Foreground="#505050"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{Binding Brush}"/>
+                                                        <Setter TargetName="Tb" Property="Foreground"  Value="{Binding Brush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </CheckBox.Template>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- AS7263 -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="AS7263" FontSize="12" FontWeight="Medium" VerticalAlignment="Center"/>
+                            <ui:Button HorizontalAlignment="Right" FontSize="11" Padding="8,3" Content="All"
+                       Command="{Binding ToggleGroupAllCommand}" CommandParameter="AS7263">
+                                <ui:Button.Style>
+                                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                        <Setter Property="Appearance" Value="Secondary"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding As7263AllOn}" Value="True">
+                                                <Setter Property="Appearance" Value="Primary"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:Button.Style>
+                            </ui:Button>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding As7263Channels}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsEnabled}"
+                              HorizontalAlignment="Left" Margin="0,0,6,6">
+                                        <CheckBox.Template>
+                                            <ControlTemplate TargetType="CheckBox">
+                                                <Border x:Name="Bd" CornerRadius="6" Padding="10,5"
+                                        BorderThickness="1.5" BorderBrush="#383838"
+                                        Background="Transparent" Cursor="Hand">
+                                                    <TextBlock x:Name="Tb" Text="{Binding Label}"
+                                               FontSize="11" FontFamily="Cascadia Code"
+                                               Foreground="#505050"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{Binding Brush}"/>
+                                                        <Setter TargetName="Tb" Property="Foreground"  Value="{Binding Brush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </CheckBox.Template>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Fluorescence -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Fluorescence" FontSize="12" FontWeight="Medium" VerticalAlignment="Center"/>
+                            <ui:Button HorizontalAlignment="Right" FontSize="11" Padding="8,3" Content="All"
+                       Command="{Binding ToggleGroupAllCommand}" CommandParameter="Fluor">
+                                <ui:Button.Style>
+                                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                        <Setter Property="Appearance" Value="Secondary"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FluorAllOn}" Value="True">
+                                                <Setter Property="Appearance" Value="Primary"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:Button.Style>
+                            </ui:Button>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding FluorChannels}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsEnabled}"
+                              HorizontalAlignment="Left" Margin="0,0,6,6">
+                                        <CheckBox.Template>
+                                            <ControlTemplate TargetType="CheckBox">
+                                                <Border x:Name="Bd" CornerRadius="6" Padding="10,5"
+                                        BorderThickness="1.5" BorderBrush="#383838"
+                                        Background="Transparent" Cursor="Hand">
+                                                    <TextBlock x:Name="Tb" Text="{Binding Label}"
+                                               FontSize="11" FontFamily="Cascadia Code"
+                                               Foreground="#505050"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{Binding Brush}"/>
+                                                        <Setter TargetName="Tb" Property="Foreground"  Value="{Binding Brush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </CheckBox.Template>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <!-- ── Logo footer ── -->
+                <Border Padding="0,12,0,0" BorderThickness="0,1,0,0"
+        BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}">
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="pack://application:,,,/Leaf.App;component/Assets/leaf-mark.png"
+       Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,8,0"
+       RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock FontSize="11" VerticalAlignment="Center"
+                   Text="{Binding FooterText}"
+                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
                     </StackPanel>
                 </Border>
 

@@ -33,7 +33,8 @@ public sealed class CaptureRow
 
 public partial class HistoryViewModel : ObservableObject
 {
-    // ── Shared brushes ──
+    private const int DefaultPageSize = 20;
+
     private static readonly SolidColorBrush SGreen = Frz(Color.FromRgb(29, 158, 117));
     private static readonly SolidColorBrush SAmber = Frz(Color.FromRgb(186, 117, 23));
     private static readonly SolidColorBrush SRed = Frz(Color.FromRgb(216, 90, 48));
@@ -66,9 +67,90 @@ public partial class HistoryViewModel : ObservableObject
         CaptureStore.Instance.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(CaptureStore.Captures) or nameof(CaptureStore.Selected))
-                Rebuild();
+                _ = LoadDefaultAsync();
         };
-        Rebuild();
+        _ = LoadDefaultAsync();
+    }
+
+    // ── Default view: last 20, disk I/O off UI thread ──────────────────────
+    private async Task LoadDefaultAsync()
+    {
+        var rows = await Task.Run(() =>
+        {
+            var captures = CaptureStore.Instance.Captures; // disk load happens here
+            UpdateStats(captures);
+            return captures
+                .OrderByDescending(x => x.CapturedAtUtc)
+                .Take(DefaultPageSize)
+                .Select(BuildRow)
+                .ToList();
+        });
+
+        ApplyRows(rows);
+    }
+
+    // ── Search: runs against full capture list ─────────────────────────────
+    private async Task SearchAsync(string query)
+    {
+        var rows = await Task.Run(() =>
+        {
+            var captures = CaptureStore.Instance.Captures; // already cached after first load
+            return captures
+                .OrderByDescending(x => x.CapturedAtUtc)
+                .Where(c =>
+                    c.CaptureId.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    (c.Species?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false))
+                .Select(BuildRow)
+                .ToList();
+        });
+
+        ApplyRows(rows);
+    }
+
+    private void ApplyRows(List<CaptureRow> rows)
+    {
+        _allRows.Clear();
+        foreach (var r in rows) _allRows.Add(r);
+        FilteredView.Refresh();
+    }
+
+    private void UpdateStats(IReadOnlyList<Capture> captures)
+    {
+        int ccm = captures.Count(c => c.Ccm?.Cci.HasValue == true);
+        // Marshal to UI thread
+        System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
+            StatsText = $"{captures.Count} captures · {ccm} CCM pairs");
+    }
+
+    // ── Filter predicate: QuickFilter only (text search rebuilds _allRows) ─
+    private bool FilterPredicate(object obj)
+    {
+        if (obj is not CaptureRow r) return false;
+        return QuickFilter switch
+        {
+            "CCM" => r.HasCcm,
+            "Stressed" => r.StatusText is "mild stress" or "stressed",
+            _ => true,
+        };
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            _ = LoadDefaultAsync();
+        else
+            _ = SearchAsync(value);
+    }
+
+    partial void OnQuickFilterChanged(string value) => FilteredView.Refresh();
+
+    [RelayCommand] private void SetFilter(string f) => QuickFilter = f;
+
+    [RelayCommand]
+    private void SelectCapture(CaptureRow row)
+    {
+        CaptureStore.Instance.Selected = row.Source;
+        App.Get<INavigationService>().Navigate(typeof(InspectPage));
     }
 
     [RelayCommand]
@@ -87,14 +169,14 @@ public partial class HistoryViewModel : ObservableObject
 
         var columns = new[]
         {
-        ChannelId.AS7343_F1_405,  ChannelId.AS7343_F2_425,  ChannelId.AS7343_FZ_450,
-        ChannelId.AS7343_F3_475,  ChannelId.AS7343_F4_515,  ChannelId.AS7343_F5_550,
-        ChannelId.AS7343_FY_555,  ChannelId.AS7343_F6_600,  ChannelId.AS7263_R_610,
-        ChannelId.AS7343_FXL_640, ChannelId.AS7263_S_680,   ChannelId.AS7343_F7_690,
-        ChannelId.AS7263_T_730,   ChannelId.AS7343_F8_745,  ChannelId.AS7263_U_760,
-        ChannelId.AS7263_V_810,   ChannelId.AS7343_NIR_855, ChannelId.AS7263_W_860,
-        ChannelId.Fluor_F0,       ChannelId.Fluor_Fm,
-    };
+            ChannelId.AS7343_F1_405,  ChannelId.AS7343_F2_425,  ChannelId.AS7343_FZ_450,
+            ChannelId.AS7343_F3_475,  ChannelId.AS7343_F4_515,  ChannelId.AS7343_F5_550,
+            ChannelId.AS7343_FY_555,  ChannelId.AS7343_F6_600,  ChannelId.AS7263_R_610,
+            ChannelId.AS7343_FXL_640, ChannelId.AS7263_S_680,   ChannelId.AS7343_F7_690,
+            ChannelId.AS7263_T_730,   ChannelId.AS7343_F8_745,  ChannelId.AS7263_U_760,
+            ChannelId.AS7263_V_810,   ChannelId.AS7343_NIR_855, ChannelId.AS7263_W_860,
+            ChannelId.Fluor_F0,       ChannelId.Fluor_Fm,
+        };
 
         var sb = new StringBuilder();
         sb.Append("capture_id,captured_at_utc,species,leaf_position,notes,ccm_cci");
@@ -116,45 +198,6 @@ public partial class HistoryViewModel : ObservableObject
 
     private static string Esc(string? s) =>
         string.IsNullOrEmpty(s) ? "" : s.Contains(',') ? $"\"{s.Replace("\"", "\"\"")}\"" : s;
-
-    partial void OnSearchTextChanged(string _) => FilteredView.Refresh();
-    partial void OnQuickFilterChanged(string _) => FilteredView.Refresh();
-
-    [RelayCommand] private void SetFilter(string f) => QuickFilter = f;
-
-
-    [RelayCommand]
-    private void SelectCapture(CaptureRow row)
-    {
-        CaptureStore.Instance.Selected = row.Source;
-        App.Get<INavigationService>().Navigate(typeof(InspectPage)); // add this
-    }
-
-    private bool FilterPredicate(object obj)
-    {
-        if (obj is not CaptureRow r) return false;
-        if (!string.IsNullOrWhiteSpace(SearchText) &&
-            !r.CaptureId.Contains(SearchText, StringComparison.OrdinalIgnoreCase) &&
-            !(r.Source.Species?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false))
-            return false;
-        return QuickFilter switch
-        {
-            "CCM" => r.HasCcm,
-            "Stressed" => r.StatusText is "mild stress" or "stressed",
-            _ => true,
-        };
-    }
-
-    private void Rebuild()
-    {
-        _allRows.Clear();
-        var captures = CaptureStore.Instance.Captures;
-        foreach (var c in captures.OrderByDescending(x => x.CapturedAtUtc))
-            _allRows.Add(BuildRow(c));
-        int ccm = captures.Count(c => c.Ccm?.Cci.HasValue == true);
-        StatsText = $"{captures.Count} captures · {ccm} CCM pairs";
-        FilteredView.Refresh();
-    }
 
     private static CaptureRow BuildRow(Capture c)
     {

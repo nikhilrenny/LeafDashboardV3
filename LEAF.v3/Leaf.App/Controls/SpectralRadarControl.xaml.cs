@@ -117,17 +117,21 @@ public partial class SpectralRadarControl : UserControl
             cv.Children.Add(core);
 
             // Label position: right side = left-align, left side = right-align, top/bot = centre
-            double a = ang(i), lr = R + 22;
+            double a = ang(i), lr = R + 28;
             double lx = cx + Math.Cos(a) * lr, ly = cy + Math.Sin(a) * lr;
             double estW = labels[i].Length * 6.5;
-            double tx = Math.Cos(a) > 0.15 ? lx : Math.Cos(a) < -0.15 ? lx - estW : lx - estW / 2;
+            double tx = Math.Cos(a) > 0.15 ? lx
+                      : Math.Cos(a) < -0.15 ? lx - estW
+                      : lx - estW / 2;
+            // push top/bottom labels away from shape edge
+            double tyOff = Math.Sin(a) < -0.5 ? -18 : Math.Sin(a) > 0.5 ? 4 : -7;
 
             var tbLbl = new TextBlock { Text = labels[i], FontSize = 10, Foreground = br };
-            Canvas.SetLeft(tbLbl, tx); Canvas.SetTop(tbLbl, ly - 7);
+            Canvas.SetLeft(tbLbl, tx); Canvas.SetTop(tbLbl, ly + tyOff);
             cv.Children.Add(tbLbl);
 
             var tbPct = new TextBlock { Text = $"{vals[i] * 100:F0}%", FontSize = 9, Foreground = muteBr };
-            Canvas.SetLeft(tbPct, tx); Canvas.SetTop(tbPct, ly + 5);
+            Canvas.SetLeft(tbPct, tx); Canvas.SetTop(tbPct, ly + tyOff + 12);
             cv.Children.Add(tbPct);
         }
     }

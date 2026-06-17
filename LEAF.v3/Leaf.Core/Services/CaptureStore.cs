@@ -19,6 +19,21 @@ public sealed class CaptureStore : INotifyPropertyChanged
         set { _selected = value; OnPropertyChanged(); }
     }
 
+    private DateTime? _darkFrameTime;
+    private DateTime? _whiteFrameTime;
+
+    public DateTime? DarkFrameTime
+    {
+        get => _darkFrameTime;
+        set { _darkFrameTime = value; OnPropertyChanged(); }
+    }
+
+    public DateTime? WhiteFrameTime
+    {
+        get => _whiteFrameTime;
+        set { _whiteFrameTime = value; OnPropertyChanged(); }
+    }
+
     public void Add(Capture c)
     {
         _captures.Add(c);

@@ -134,6 +134,7 @@ public partial class MeasureViewModel : ObservableObject
     private void TakeDarkFrame()
     {
         _darkFrameTime = DateTime.Now;
+        CaptureStore.Instance.DarkFrameTime = _darkFrameTime;
         RefreshFrameAges();
         ReferenceFrameTaken?.Invoke(this, EventArgs.Empty);
     }
@@ -142,6 +143,7 @@ public partial class MeasureViewModel : ObservableObject
     private void TakeWhiteRef()
     {
         _whiteRefTime = DateTime.Now;
+        CaptureStore.Instance.WhiteFrameTime = _whiteRefTime;
         RefreshFrameAges();
         ReferenceFrameTaken?.Invoke(this, EventArgs.Empty);
     }

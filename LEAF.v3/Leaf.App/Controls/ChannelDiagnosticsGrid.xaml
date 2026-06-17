@@ -12,6 +12,18 @@
             <Setter Property="FontSize"     Value="11"/>
             <Setter Property="FontWeight"   Value="Medium"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridViewColumnHeader">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="ListViewItem">
             <Setter Property="Background"      Value="Transparent"/>
@@ -19,6 +31,13 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding"         Value="0"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <GridViewRowPresenter HorizontalAlignment="Stretch"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <DataTemplate x:Key="HeadroomCell">
             <ProgressBar Value="{Binding HeadroomFraction}" Maximum="1"
@@ -96,12 +115,13 @@
                       Background="Transparent" SelectionMode="Single">
                 <ListView.View>
                     <GridView ColumnHeaderContainerStyle="{StaticResource DarkHeader}">
-                        <GridViewColumn Header="Channel"  Width="100" DisplayMemberBinding="{Binding Name}"/>
-                        <GridViewColumn Header="λ"        Width="76"  DisplayMemberBinding="{Binding Wavelength}"/>
-                        <GridViewColumn Header="Headroom" Width="180" CellTemplate="{StaticResource HeadroomCell}"/>
-                        <GridViewColumn Header="Head%"    Width="64"  DisplayMemberBinding="{Binding HeadroomPct}"/>
-                        <GridViewColumn Header="SNR dB"   Width="74"  CellTemplate="{StaticResource SnrCell}"/>
-                        <GridViewColumn Header="Flag"     Width="90"  CellTemplate="{StaticResource FlagCell}"/>
+                        <GridViewColumn Header="Channel"  Width="110" DisplayMemberBinding="{Binding Name}"/>
+                        <GridViewColumn Header="λ"        Width="90"  DisplayMemberBinding="{Binding Wavelength}"/>
+                        <GridViewColumn Header="Raw" Width="80" DisplayMemberBinding="{Binding ValueText}"/>
+                        <GridViewColumn Header="Headroom" Width="200" CellTemplate="{StaticResource HeadroomCell}"/>
+                        <GridViewColumn Header="Head%"    Width="76"  DisplayMemberBinding="{Binding HeadroomPct}"/>
+                        <GridViewColumn Header="SNR dB"   Width="90"  CellTemplate="{StaticResource SnrCell}"/>
+                        <GridViewColumn Header="Flag"     Width="100"  CellTemplate="{StaticResource FlagCell}"/>
                     </GridView>
                 </ListView.View>
             </ListView>
@@ -113,12 +133,13 @@
                       Background="Transparent" SelectionMode="Single">
                 <ListView.View>
                     <GridView ColumnHeaderContainerStyle="{StaticResource DarkHeader}">
-                        <GridViewColumn Header="Channel"  Width="100" DisplayMemberBinding="{Binding Name}"/>
-                        <GridViewColumn Header="λ"        Width="76"  DisplayMemberBinding="{Binding Wavelength}"/>
-                        <GridViewColumn Header="Headroom" Width="180" CellTemplate="{StaticResource HeadroomCell}"/>
-                        <GridViewColumn Header="Head%"    Width="64"  DisplayMemberBinding="{Binding HeadroomPct}"/>
-                        <GridViewColumn Header="SNR dB"   Width="74"  CellTemplate="{StaticResource SnrCell}"/>
-                        <GridViewColumn Header="Flag"     Width="90"  CellTemplate="{StaticResource FlagCell}"/>
+                        <GridViewColumn Header="Channel"  Width="110" DisplayMemberBinding="{Binding Name}"/>
+                        <GridViewColumn Header="λ"        Width="90"  DisplayMemberBinding="{Binding Wavelength}"/>
+                        <GridViewColumn Header="Raw" Width="80" DisplayMemberBinding="{Binding ValueText}"/>
+                        <GridViewColumn Header="Headroom" Width="200" CellTemplate="{StaticResource HeadroomCell}"/>
+                        <GridViewColumn Header="Head%"    Width="76"  DisplayMemberBinding="{Binding HeadroomPct}"/>
+                        <GridViewColumn Header="SNR dB"   Width="90"  CellTemplate="{StaticResource SnrCell}"/>
+                        <GridViewColumn Header="Flag"     Width="100"  CellTemplate="{StaticResource FlagCell}"/>
                     </GridView>
                 </ListView.View>
             </ListView>
@@ -130,12 +151,13 @@
                       Background="Transparent" SelectionMode="Single">
                 <ListView.View>
                     <GridView ColumnHeaderContainerStyle="{StaticResource DarkHeader}">
-                        <GridViewColumn Header="Channel"  Width="100" DisplayMemberBinding="{Binding Name}"/>
-                        <GridViewColumn Header="λ"        Width="76"  DisplayMemberBinding="{Binding Wavelength}"/>
-                        <GridViewColumn Header="Headroom" Width="180" CellTemplate="{StaticResource HeadroomCell}"/>
-                        <GridViewColumn Header="Head%"    Width="64"  DisplayMemberBinding="{Binding HeadroomPct}"/>
-                        <GridViewColumn Header="SNR dB"   Width="74"  CellTemplate="{StaticResource SnrCell}"/>
-                        <GridViewColumn Header="Flag"     Width="90"  CellTemplate="{StaticResource FlagCell}"/>
+                        <GridViewColumn Header="Channel"  Width="110" DisplayMemberBinding="{Binding Name}"/>
+                        <GridViewColumn Header="λ"        Width="90"  DisplayMemberBinding="{Binding Wavelength}"/>
+                        <GridViewColumn Header="Raw" Width="80" DisplayMemberBinding="{Binding ValueText}"/>
+                        <GridViewColumn Header="Headroom" Width="200" CellTemplate="{StaticResource HeadroomCell}"/>
+                        <GridViewColumn Header="Head%"    Width="76"  DisplayMemberBinding="{Binding HeadroomPct}"/>
+                        <GridViewColumn Header="SNR dB"   Width="90"  CellTemplate="{StaticResource SnrCell}"/>
+                        <GridViewColumn Header="Flag"     Width="100"  CellTemplate="{StaticResource FlagCell}"/>
                     </GridView>
                 </ListView.View>
             </ListView>

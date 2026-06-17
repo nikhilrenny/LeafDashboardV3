@@ -1,12 +1,13 @@
+using Leaf.Core.Services;
+using Leaf.Views;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using Leaf.Core.Services;
-using Leaf.Views;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
+using System.Windows.Media.Media3D;
 using Wpf.Ui;
 using Wpf.Ui.DependencyInjection;
 
@@ -103,6 +104,8 @@ public partial class App : Application
         {
             if (obj is ScrollViewer sv && sv.ScrollableHeight > 0)
                 return sv;
+            if (obj is not Visual and not Visual3D)
+                return null;
             obj = VisualTreeHelper.GetParent(obj);
         }
         return null;

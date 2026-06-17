@@ -1,99 +1,242 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.Collections.ObjectModel;
+using System.Windows.Media;
 
 namespace Leaf.ViewModels;
 
+// ── Channel toggle item ───────────────────────────────────────────────────────
+public sealed class ChannelToggleItem : ObservableObject
+{
+    private readonly Action _onChanged;
+    public ChannelId Id { get; init; }
+    public string Label { get; init; } = "";
+    public SolidColorBrush Brush { get; init; } = null!;
+
+    private bool _isEnabled;
+    public bool IsEnabled
+    {
+        get => _isEnabled;
+        set { if (SetProperty(ref _isEnabled, value)) _onChanged(); }
+    }
+
+    // Silent set: updates UI without triggering save (used for batch toggle-all)
+    public void SetSilent(bool value) { _isEnabled = value; OnPropertyChanged(nameof(IsEnabled)); }
+
+    public ChannelToggleItem(Action onChanged) => _onChanged = onChanged;
+}
+
+// ── SettingsViewModel ─────────────────────────────────────────────────────────
 public partial class SettingsViewModel : ObservableObject
 {
-    // ── Device ──
-    [ObservableProperty] private bool   _isSimulator = true;
-    [ObservableProperty] private string _serialPort  = "";
-    [ObservableProperty] private int    _as7343Integration;
-    [ObservableProperty] private int    _as7343Gain;
-    [ObservableProperty] private int    _as7263Gain;
-    [ObservableProperty] private int    _flourPulseCurrent;
-    [ObservableProperty] private int    _flourPulseDuration;
+    // ── Device ──────────────────────────────────────────────────────────────
+    [ObservableProperty] private bool _isSimulator = true;
+    [ObservableProperty] private string _serialPort = "";
+    [ObservableProperty] private int _as7343Integration;
+    [ObservableProperty] private int _as7343Gain;
+    [ObservableProperty] private int _as7263Gain;
+    [ObservableProperty] private int _flourPulseCurrent;
+    [ObservableProperty] private int _flourPulseDuration;
 
-    // ── Simulator ──
+    // ── Simulator ────────────────────────────────────────────────────────────
     [ObservableProperty] private double _simChlorophyll;
     [ObservableProperty] private double _simWaterStress;
     [ObservableProperty] private double _simPsii;
     [ObservableProperty] private double _simNoise;
 
-    // ── CCM ──
-    [ObservableProperty] private string _defaultSpecies   = "";
-    [ObservableProperty] private int    _calibrationTarget;
-    [ObservableProperty] private int    _stalenessMinutes;
+    // ── CCM ──────────────────────────────────────────────────────────────────
+    [ObservableProperty] private string _defaultSpecies = "";
+    [ObservableProperty] private int _calibrationTarget;
+    [ObservableProperty] private int _stalenessMinutes;
 
+    // ── Analysis ─────────────────────────────────────────────────────────────
+    [ObservableProperty] private MatrixFormula _matrixFormula;
+    [ObservableProperty] private MatrixAxisOrder _matrixOrder;
+
+    // ── Computed ─────────────────────────────────────────────────────────────
     public bool IsSerial => !IsSimulator;
+    public string BuildLabel => IsSimulator ? "simulator build" : "serial build";
 
+    // ── Channel groups ────────────────────────────────────────────────────────
+    public ObservableCollection<ChannelToggleItem> As7343Channels { get; } = [];
+    public ObservableCollection<ChannelToggleItem> As7263Channels { get; } = [];
+    public ObservableCollection<ChannelToggleItem> FluorChannels { get; } = [];
+
+    public bool As7343AllOn => As7343Channels.All(c => c.IsEnabled);
+    public bool As7263AllOn => As7263Channels.All(c => c.IsEnabled);
+    public bool FluorAllOn => FluorChannels.All(c => c.IsEnabled);
+
+    // ─────────────────────────────────────────────────────────────────────────
     public SettingsViewModel()
     {
         var s = App.Settings;
-        IsSimulator          = s.DeviceMode == DeviceMode.Simulator;
-        SerialPort           = s.SerialPort ?? "";
-        As7343Integration    = s.As7343IntegrationMs;
-        As7343Gain           = s.As7343Gain;
-        As7263Gain           = s.As7263Gain;
-        FlourPulseCurrent    = s.FluorPulseCurrentMa;
-        FlourPulseDuration   = s.FluorPulseDurationMs;
-        SimChlorophyll       = s.SimChlorophyllHealth;
-        SimWaterStress       = s.SimWaterStress;
-        SimPsii              = s.SimPsiiEfficiency;
-        SimNoise             = s.SimNoiseLevel;
-        DefaultSpecies       = s.DefaultSpecies ?? "";
-        CalibrationTarget    = s.CcmCalibrationTarget;
-        StalenessMinutes     = s.CcmStalenessMinutes;
+
+        // Device — guard zeroes that mean "settings file predates this field"
+        IsSimulator = s.DeviceMode == DeviceMode.Simulator;
+        SerialPort = s.SerialPort ?? "";
+        As7343Integration = s.As7343IntegrationMs > 0 ? s.As7343IntegrationMs : 50;
+        As7343Gain = s.As7343Gain > 0 ? s.As7343Gain : 4;
+        As7263Gain = s.As7263Gain > 0 ? s.As7263Gain : 4;
+        FlourPulseCurrent = s.FluorPulseCurrentMa > 0 ? s.FluorPulseCurrentMa : 700;
+        FlourPulseDuration = s.FluorPulseDurationMs > 0 ? s.FluorPulseDurationMs : 500;
+
+        // Simulator
+        SimChlorophyll = s.SimChlorophyllHealth;
+        SimWaterStress = s.SimWaterStress;
+        SimPsii = s.SimPsiiEfficiency;
+        SimNoise = s.SimNoiseLevel;
+
+        // CCM — guard zeroes
+        DefaultSpecies = s.DefaultSpecies ?? "";
+        CalibrationTarget = s.CcmCalibrationTarget > 0 ? s.CcmCalibrationTarget : 20;
+        StalenessMinutes = s.CcmStalenessMinutes > 0 ? s.CcmStalenessMinutes : 30;
+
+        // Analysis
+        MatrixFormula = s.MatrixFormula;
+        MatrixOrder = s.MatrixOrder;
+
+        // Channels
+        BuildChannels(s.DisabledChannels);
     }
 
-    [RelayCommand] private void SetIsSimulatorTrue()  => IsSimulator = true;
+    // ── Channel build ─────────────────────────────────────────────────────────
+    private void BuildChannels(HashSet<ChannelId> disabled)
+    {
+        void Add(ObservableCollection<ChannelToggleItem> list,
+                 ChannelId id, string label, string hex)
+        {
+            var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            b.Freeze();
+            list.Add(new ChannelToggleItem(OnChannelToggled)
+            {
+                Id = id,
+                Label = label,
+                Brush = b,
+                // set field directly to skip save during init
+            });
+            list[^1].SetSilent(!disabled.Contains(id));
+        }
+
+        // AS7343
+        Add(As7343Channels, ChannelId.AS7343_F1_405, "405", "#9060C8");
+        Add(As7343Channels, ChannelId.AS7343_F2_425, "425", "#6850D0");
+        Add(As7343Channels, ChannelId.AS7343_FZ_450, "450", "#4080D8");
+        Add(As7343Channels, ChannelId.AS7343_F3_475, "475", "#2098CC");
+        Add(As7343Channels, ChannelId.AS7343_F4_515, "515", "#20B840");
+        Add(As7343Channels, ChannelId.AS7343_F5_550, "550", "#90C820");
+        Add(As7343Channels, ChannelId.AS7343_FY_555, "555", "#A8C010");
+        Add(As7343Channels, ChannelId.AS7343_F6_600, "600", "#E08818");
+        Add(As7343Channels, ChannelId.AS7343_FXL_640, "640", "#D84820");
+        Add(As7343Channels, ChannelId.AS7343_F7_690, "690", "#C03018");
+        Add(As7343Channels, ChannelId.AS7343_F8_745, "745", "#901808");
+        Add(As7343Channels, ChannelId.AS7343_NIR_855, "855", "#601010");
+        Add(As7343Channels, ChannelId.AS7343_Clear, "Clr", "#707070");
+        Add(As7343Channels, ChannelId.AS7343_NIR, "Flk", "#585858");
+
+        // AS7263
+        Add(As7263Channels, ChannelId.AS7263_R_610, "610", "#E07018");
+        Add(As7263Channels, ChannelId.AS7263_S_680, "680", "#C83020");
+        Add(As7263Channels, ChannelId.AS7263_T_730, "730", "#A01808");
+        Add(As7263Channels, ChannelId.AS7263_U_760, "760", "#781010");
+        Add(As7263Channels, ChannelId.AS7263_V_810, "810", "#601010");
+        Add(As7263Channels, ChannelId.AS7263_W_860, "860", "#481010");
+
+        // Fluor
+        Add(FluorChannels, ChannelId.Fluor_F0, "F0", "#3A70C0");
+        Add(FluorChannels, ChannelId.Fluor_Fm, "Fm", "#5088D0");
+    }
+
+    private void OnChannelToggled()
+    {
+        OnPropertyChanged(nameof(As7343AllOn));
+        OnPropertyChanged(nameof(As7263AllOn));
+        OnPropertyChanged(nameof(FluorAllOn));
+        Save();
+    }
+
+    [RelayCommand]
+    private void ToggleGroupAll(string group)
+    {
+        var channels = group switch
+        {
+            "AS7263" => (IEnumerable<ChannelToggleItem>)As7263Channels,
+            "Fluor" => FluorChannels,
+            _ => As7343Channels,
+        };
+        bool anyOff = channels.Any(c => !c.IsEnabled);
+        foreach (var c in channels) c.SetSilent(anyOff);
+        OnPropertyChanged(nameof(As7343AllOn));
+        OnPropertyChanged(nameof(As7263AllOn));
+        OnPropertyChanged(nameof(FluorAllOn));
+        Save();
+    }
+
+    // ── Commands ──────────────────────────────────────────────────────────────
+    [RelayCommand] private void SetIsSimulatorTrue() => IsSimulator = true;
     [RelayCommand] private void SetIsSimulatorFalse() => IsSimulator = false;
 
+    [RelayCommand]
+    private void SetMatrixFormula(string f) =>
+        MatrixFormula = Enum.Parse<MatrixFormula>(f);
+
+    [RelayCommand]
+    private void SetMatrixOrder(string o) =>
+        MatrixOrder = Enum.Parse<MatrixAxisOrder>(o);
+
+    // ── Save ──────────────────────────────────────────────────────────────────
     private void Save()
     {
         var s = App.Settings;
-        s.DeviceMode           = IsSimulator ? DeviceMode.Simulator : DeviceMode.Serial;
-        s.SerialPort           = SerialPort;
-        s.As7343IntegrationMs  = As7343Integration;
-        s.As7343Gain           = As7343Gain;
-        s.As7263Gain           = As7263Gain;
-        s.FluorPulseCurrentMa  = FlourPulseCurrent;
+        s.DeviceMode = IsSimulator ? DeviceMode.Simulator : DeviceMode.Serial;
+        s.SerialPort = SerialPort;
+        s.As7343IntegrationMs = As7343Integration;
+        s.As7343Gain = As7343Gain;
+        s.As7263Gain = As7263Gain;
+        s.FluorPulseCurrentMa = FlourPulseCurrent;
         s.FluorPulseDurationMs = FlourPulseDuration;
         s.SimChlorophyllHealth = SimChlorophyll;
-        s.SimWaterStress       = SimWaterStress;
-        s.SimPsiiEfficiency    = SimPsii;
-        s.SimNoiseLevel        = SimNoise;
-        s.DefaultSpecies       = DefaultSpecies;
+        s.SimWaterStress = SimWaterStress;
+        s.SimPsiiEfficiency = SimPsii;
+        s.SimNoiseLevel = SimNoise;
+        s.DefaultSpecies = DefaultSpecies;
         s.CcmCalibrationTarget = CalibrationTarget;
-        s.CcmStalenessMinutes  = StalenessMinutes;
+        s.CcmStalenessMinutes = StalenessMinutes;
+        s.MatrixFormula = MatrixFormula;
+        s.MatrixOrder = MatrixOrder;
+
+        s.DisabledChannels.Clear();
+        foreach (var c in As7343Channels.Concat(As7263Channels).Concat(FluorChannels))
+            if (!c.IsEnabled) s.DisabledChannels.Add(c.Id);
+
         SettingsStore.Save(s);
 
         if (App.Get<IDevice>() is SimulatorDevice sim)
         {
             sim.ChlorophyllHealth = SimChlorophyll;
-            sim.WaterStress       = SimWaterStress;
-            sim.PsiiEfficiency    = SimPsii;
-            sim.NoiseLevel        = SimNoise;
+            sim.WaterStress = SimWaterStress;
+            sim.PsiiEfficiency = SimPsii;
+            sim.NoiseLevel = SimNoise;
         }
     }
 
-    partial void OnIsSimulatorChanged(bool _)
-    {
-        OnPropertyChanged(nameof(IsSerial));
-        Save();
-    }
+    // ── Partial callbacks (parameter must be named 'value') ───────────────────
+    partial void OnIsSimulatorChanged(bool value) { OnPropertyChanged(nameof(IsSerial)); OnPropertyChanged(nameof(BuildLabel)); OnPropertyChanged(nameof(FooterText)); Save(); }
+    partial void OnSerialPortChanged(string value) => Save();
+    partial void OnAs7343IntegrationChanged(int value) => Save();
+    partial void OnAs7343GainChanged(int value) => Save();
+    partial void OnAs7263GainChanged(int value) => Save();
+    partial void OnFlourPulseCurrentChanged(int value) => Save();
+    partial void OnFlourPulseDurationChanged(int value) => Save();
+    partial void OnSimChlorophyllChanged(double value) => Save();
+    partial void OnSimWaterStressChanged(double value) => Save();
+    partial void OnSimPsiiChanged(double value) => Save();
+    partial void OnSimNoiseChanged(double value) => Save();
+    partial void OnDefaultSpeciesChanged(string value) => Save();
+    partial void OnCalibrationTargetChanged(int value) => Save();
+    partial void OnStalenessMinutesChanged(int value) => Save();
+    partial void OnMatrixFormulaChanged(MatrixFormula value) => Save();
+    partial void OnMatrixOrderChanged(MatrixAxisOrder value) => Save();
 
-    partial void OnSerialPortChanged(string _)         => Save();
-    partial void OnAs7343IntegrationChanged(int _)     => Save();
-    partial void OnAs7343GainChanged(int _)            => Save();
-    partial void OnAs7263GainChanged(int _)            => Save();
-    partial void OnFlourPulseCurrentChanged(int _)     => Save();
-    partial void OnFlourPulseDurationChanged(int _)    => Save();
-    partial void OnSimChlorophyllChanged(double _)     => Save();
-    partial void OnSimWaterStressChanged(double _)     => Save();
-    partial void OnSimPsiiChanged(double _)            => Save();
-    partial void OnSimNoiseChanged(double _)           => Save();
-    partial void OnDefaultSpeciesChanged(string _)     => Save();
-    partial void OnCalibrationTargetChanged(int _)     => Save();
-    partial void OnStalenessMinutesChanged(int _)      => Save();
+    public string FooterText => $"LEAF Dashboard  ·  v3.0  ·  {BuildLabel}";
+
 }
