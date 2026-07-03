@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="docs/branding/leaf-mark.png" width="56" alt="LEAF mark">
-</p>
+
 <p align="center">
   <img src="docs/branding/wordmark.png" width="220" alt="LEAF wordmark">
 </p>
