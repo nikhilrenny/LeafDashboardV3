@@ -21,29 +21,29 @@ LEAF fuses 18-channel reflectance spectroscopy (AS7343 visible + AS7263 NIR) wit
 ### Measure
 Live capture with an annotated spectral chart (peak/trough/red-edge/NIR-plateau callouts), reference-frame tracking, and a built-in CCM-200 cross-validation panel with auto-save.
 
-<img src="docs/screenshots/measure.png" width="800" alt="Measure tab">
+<img src="docs/screenshots/measure.png" width="600" alt="Measure tab">
 
 ### Inspect
 Full diagnostic view of a capture: OJIP fluorescence transient, energy-partitioning breakdown, stress-indicator matrix, and per-channel SNR/headroom diagnostics.
 
-<img src="docs/screenshots/inspect-ojip.png" width="800" alt="Inspect — OJIP transient">
-<img src="docs/screenshots/inspect-diagnostics.png" width="800" alt="Inspect — channel diagnostics">
+<img src="docs/screenshots/inspect-ojip.png" width="600" alt="Inspect — OJIP transient">
+<img src="docs/screenshots/inspect-diagnostics.png" width="600" alt="Inspect — channel diagnostics">
 
 ### Analyse
 Computed vegetation indices (NDVI, GNDVI, NDRE, CIre, PRI, WI, CRI, ARI, Fv/Fm) grouped by category, plus a full pairwise NDI/Ratio/Difference matrix across all channels.
 
-<img src="docs/screenshots/analyse-indices.png" width="800" alt="Analyse — indices">
-<img src="docs/screenshots/analyse-matrix.png" width="800" alt="Analyse — NDI matrix">
+<img src="docs/screenshots/analyse-indices.png" width="600" alt="Analyse — indices">
+<img src="docs/screenshots/analyse-matrix.png" width="600" alt="Analyse — NDI matrix">
 
 ### History
 Searchable, filterable capture log with per-row spectral thumbnails, CCM pairing status, and CSV export. Async-loaded (20 most recent by default, full-corpus search on demand) to keep startup instant as the log grows.
 
-<img src="docs/screenshots/history.png" width="800" alt="History">
+<img src="docs/screenshots/history.png" width="600" alt="History">
 
 ### Settings
 Device mode (Simulator/Serial), sensor gain and integration-time controls, simulator parameter sliders, CCM calibration targets, and per-channel enable/disable toggles across all 22 channels.
 
-<img src="docs/screenshots/settings.png" width="800" alt="Settings">
+<img src="docs/screenshots/settings.png" width="600" alt="Settings">
 
 ---
 
