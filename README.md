@@ -21,24 +21,29 @@ LEAF fuses 18-channel reflectance spectroscopy (AS7343 visible + AS7263 NIR) wit
 ### Measure
 Live capture with an annotated spectral chart (peak/trough/red-edge/NIR-plateau callouts), reference-frame tracking, and a built-in CCM-200 cross-validation panel with auto-save.
 
-![Measure tab](docs/screenshots/measure.png)
+<img src="docs/screenshots/measure.png" width="800" alt="Measure tab">
 
 ### Inspect
 Full diagnostic view of a capture: OJIP fluorescence transient, energy-partitioning breakdown, stress-indicator matrix, and per-channel SNR/headroom diagnostics.
 
-![Inspect — OJIP transient](docs/screenshots/inspect-ojip.png)
-![Inspect — channel diagnostics](docs/screenshots/inspect-diagnostics.png)
+<img src="docs/screenshots/inspect-ojip.png" width="800" alt="Inspect — OJIP transient">
+<img src="docs/screenshots/inspect-diagnostics.png" width="800" alt="Inspect — channel diagnostics">
 
 ### Analyse
 Computed vegetation indices (NDVI, GNDVI, NDRE, CIre, PRI, WI, CRI, ARI, Fv/Fm) grouped by category, plus a full pairwise NDI/Ratio/Difference matrix across all channels.
 
-![Analyse — indices](docs/screenshots/analyse-indices.png)
-![Analyse — NDI matrix](docs/screenshots/analyse-matrix.png)
+<img src="docs/screenshots/analyse-indices.png" width="800" alt="Analyse — indices">
+<img src="docs/screenshots/analyse-matrix.png" width="800" alt="Analyse — NDI matrix">
 
 ### History
-Searchable, filterable capture log with per-row spectral thumbnails, CCM pairing status, and CSV export.
+Searchable, filterable capture log with per-row spectral thumbnails, CCM pairing status, and CSV export. Async-loaded (20 most recent by default, full-corpus search on demand) to keep startup instant as the log grows.
 
-![History](docs/screenshots/history.png)
+<img src="docs/screenshots/history.png" width="800" alt="History">
+
+### Settings
+Device mode (Simulator/Serial), sensor gain and integration-time controls, simulator parameter sliders, CCM calibration targets, and per-channel enable/disable toggles across all 22 channels.
+
+<img src="docs/screenshots/settings.png" width="800" alt="Settings">
 
 ---
 
@@ -53,6 +58,12 @@ Leaf.App       WPF shell, pages, view models, custom controls
 **Simulator-first.** All UI and analysis logic is developed and validated against `SimulatorDevice` behind a common `IDevice` interface, so dashboard work is never blocked on hardware bring-up. `SerialDevice` is a drop-in swap using an identical wire format.
 
 **Capture model.** Each `Capture` holds `IReadOnlyDictionary<ChannelId, double>` plus metadata (timestamps, gains, integration times, optional CCM reading). Indices are pure functions over this dictionary — no business logic in the views, fully re-runnable against historical data.
+
+## Firmware
+
+AS7343 + AS7263 bring-up is confirmed on a Seeed XIAO nRF52840, streaming a combined 19-channel CSV sketch (`firmware/as7343_as7263_combined/`) with a live matplotlib plotter (`tools/as7343_plotter.py`) for bench validation. The fluorescence channel is next, pending the RG665 filter.
+
+**Planned:** `LEAF_Sensor` — a standalone, publishable Arduino library wrapping AS7343 + AS7263 + fluorescence behind a single `LeafSensor` class (`begin()` / `measure()` / `LeafReading`), on-device index computation (NDVI, NDRE, CIre, PRI, WI), and no SparkFun Toolkit dependency in the public API. Targets XIAO nRF52840, Arduino Uno R4, and ESP32.
 
 ## Sensing hardware
 
