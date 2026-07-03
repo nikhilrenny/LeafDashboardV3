@@ -1,4 +1,10 @@
-# LEAF
+<p align="center">
+  <img src="docs/branding/leaf-mark.png" width="56" alt="LEAF mark">
+</p>
+<p align="center">
+  <img src="docs/branding/wordmark.png" width="220" alt="LEAF wordmark">
+</p>
+
 
 **A multimodal optical plant health sensor and desktop dashboard — built to outperform a £2,500 chlorophyll meter at roughly 1/15th the cost.**
 
