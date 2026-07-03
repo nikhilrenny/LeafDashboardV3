@@ -72,10 +72,17 @@
                         <!-- Serial port -->
                         <Grid Margin="0,0,0,12" IsEnabled="{Binding IsSerial}">
                             <TextBlock Text="Serial port" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
-                            <ui:TextBox HorizontalAlignment="Right" Width="140"
-                                        PlaceholderText="e.g. COM3"
-                                        Text="{Binding SerialPort, UpdateSourceTrigger=LostFocus}"
-                                        FontFamily="Cascadia Code"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <ComboBox Width="100" FontFamily="Cascadia Code" FontSize="12"
+                                          ItemsSource="{Binding AvailablePorts}"
+                                          SelectedItem="{Binding SerialPort}"/>
+                                <ui:Button Content="↺" Padding="6,4" Margin="4,0,4,0" FontSize="13"
+                                           ToolTip="Refresh COM ports"
+                                           Command="{Binding RefreshPortsCommand}"/>
+                                <ui:Button Padding="8,4" FontSize="12"
+                                           Content="{Binding ConnectLabel}"
+                                           Command="{Binding ConnectSerialCommand}"/>
+                            </StackPanel>
                         </Grid>
                         <!-- AS7343 integration -->
                         <Grid Margin="0,0,0,8">

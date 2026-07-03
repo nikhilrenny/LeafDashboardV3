@@ -22,8 +22,10 @@ public partial class App : Application
             services.AddNavigationViewPageProvider();
             services.AddSingleton<INavigationService, NavigationService>();
 
-            // Core services
-            services.AddSingleton<IDevice, SimulatorDevice>();
+            // Core services — DeviceRouter wraps the active device; swap via DeviceRouter.Switch()
+            services.AddSingleton<SimulatorDevice>();
+            services.AddSingleton<DeviceRouter>(sp => new DeviceRouter(sp.GetRequiredService<SimulatorDevice>()));
+            services.AddSingleton<IDevice>(sp => sp.GetRequiredService<DeviceRouter>());
             services.AddSingleton<CaptureStore>(_ => CaptureStore.Instance);
 
             // Pages
@@ -45,6 +47,17 @@ public partial class App : Application
     {
         await _host.StartAsync();
         Settings = SettingsStore.Load();
+
+        // Auto-connect serial device if mode was saved as Serial
+        if (Settings.DeviceMode == DeviceMode.Serial && !string.IsNullOrEmpty(Settings.SerialPort))
+        {
+            var serial = new SerialDevice();
+            try { serial.Connect(Settings.SerialPort); }
+            catch { /* port unavailable — stay on simulator */ }
+            if (serial.IsConnected)
+                Get<DeviceRouter>().Switch(serial);
+        }
+
         CaptureStore.Instance.LoadFromDisk();
         RegisterScrollWheelFix();
         Get<MainWindow>().Show();

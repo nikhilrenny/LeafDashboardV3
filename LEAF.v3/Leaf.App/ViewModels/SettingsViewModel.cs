@@ -32,6 +32,7 @@ public partial class SettingsViewModel : ObservableObject
     // ── Device ──────────────────────────────────────────────────────────────
     [ObservableProperty] private bool _isSimulator = true;
     [ObservableProperty] private string _serialPort = "";
+    [ObservableProperty] private bool _serialConnected;
     [ObservableProperty] private int _as7343Integration;
     [ObservableProperty] private int _as7343Gain;
     [ObservableProperty] private int _as7263Gain;
@@ -56,6 +57,10 @@ public partial class SettingsViewModel : ObservableObject
     // ── Computed ─────────────────────────────────────────────────────────────
     public bool IsSerial => !IsSimulator;
     public string BuildLabel => IsSimulator ? "simulator build" : "serial build";
+    public string ConnectLabel => SerialConnected ? "Connected ✓" : "Connect";
+
+    // ── Available COM ports ───────────────────────────────────────────────────
+    public ObservableCollection<string> AvailablePorts { get; } = [];
 
     // ── Channel groups ────────────────────────────────────────────────────────
     public ObservableCollection<ChannelToggleItem> As7343Channels { get; } = [];
@@ -176,6 +181,40 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand] private void SetIsSimulatorFalse() => IsSimulator = false;
 
     [RelayCommand]
+    private void RefreshPorts()
+    {
+        var current = SerialPort;
+        AvailablePorts.Clear();
+        foreach (var p in SerialDevice.GetAvailablePorts())
+            AvailablePorts.Add(p);
+        // Restore selection or pick first available
+        if (!string.IsNullOrEmpty(current) && AvailablePorts.Contains(current))
+            SerialPort = current;
+        else if (AvailablePorts.Count > 0)
+            SerialPort = AvailablePorts[0];
+    }
+
+    [RelayCommand]
+    private void ConnectSerial()
+    {
+        if (string.IsNullOrEmpty(SerialPort)) return;
+        var router = App.Get<DeviceRouter>();
+        var serial = new SerialDevice();
+        try
+        {
+            serial.Connect(SerialPort);
+            router.Switch(serial);
+            SerialConnected = serial.IsConnected;
+        }
+        catch
+        {
+            SerialConnected = false;
+        }
+        OnPropertyChanged(nameof(ConnectLabel));
+        Save();
+    }
+
+    [RelayCommand]
     private void SetMatrixFormula(string f) =>
         MatrixFormula = Enum.Parse<MatrixFormula>(f);
 
@@ -220,7 +259,10 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     // ── Partial callbacks (parameter must be named 'value') ───────────────────
-    partial void OnIsSimulatorChanged(bool value) { OnPropertyChanged(nameof(IsSerial)); OnPropertyChanged(nameof(BuildLabel)); OnPropertyChanged(nameof(FooterText)); Save(); }
+    partial void OnIsSimulatorChanged(bool value) { OnPropertyChanged(nameof(IsSerial)); OnPropertyChanged(nameof(BuildLabel)); OnPropertyChanged(nameof(FooterText)); 
+        if (value) { App.Get<DeviceRouter>().Switch(App.Get<SimulatorDevice>()); SerialConnected = false; OnPropertyChanged(nameof(ConnectLabel)); }
+        else { RefreshPorts(); }
+        Save(); }
     partial void OnSerialPortChanged(string value) => Save();
     partial void OnAs7343IntegrationChanged(int value) => Save();
     partial void OnAs7343GainChanged(int value) => Save();
