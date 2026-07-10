@@ -7,6 +7,57 @@
       xmlns:sp="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
       Background="Transparent">
 
+    <Page.Resources>
+        <Style x:Key="LedPill" TargetType="Border">
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Padding" Value="5,1"/>
+            <Setter Property="Margin" Value="5,0,0,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="LedDot" TargetType="Ellipse">
+            <Setter Property="Width" Value="6"/>
+            <Setter Property="Height" Value="6"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="Fill" Value="Transparent"/>
+            <Setter Property="Stroke" Value="#707070"/>
+            <Setter Property="StrokeThickness" Value="1.2"/>
+        </Style>
+        <Style x:Key="StripLabel" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Cascadia Code"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+        </Style>
+        <Style x:Key="StripSensorTag" TargetType="TextBlock" BasedOn="{StaticResource StripLabel}">
+            <Setter Property="Foreground" Value="{ui:ThemeResource TextFillColorDisabledBrush}"/>
+            <Setter Property="Margin" Value="14,0,4,0"/>
+        </Style>
+        <!-- Invisible-until-edited: borderless, transparent, matches the
+             baseline/size/weight of surrounding StripLabel text exactly
+             (WPF-UI TextBox's default template otherwise imposes its own
+             min-height/font-weight, which pushed the numbers off-baseline
+             and made them look larger/bolder than everything around them).
+             Still a real editable field — LostFocus pushes SET to device. -->
+        <Style x:Key="StripValueEdit" TargetType="ui:TextBox" BasedOn="{StaticResource {x:Type ui:TextBox}}">
+            <Setter Property="FontFamily" Value="Cascadia Code"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="MinHeight" Value="16"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="4,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+        </Style>
+    </Page.Resources>
+
     <Page.DataContext>
         <vm:MeasureViewModel/>
     </Page.DataContext>
@@ -46,39 +97,98 @@
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="16,14,16,16">
 
-                <!-- Sensor config strip — gain cycles on click, ms/mA inline editable -->
+                <!-- Single sensor status/control line — live registers are the
+                     source of truth for gain/atime/astep/int when Serial is
+                     connected; atime/astep/int are directly editable and push
+                     SET immediately on LostFocus. Fluor/450nm segment is
+                     permanently greyed (no fluorescence hardware yet). -->
                 <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
-                        CornerRadius="6" Padding="10,7" Margin="0,0,0,10">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="AS7343  " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
-                        <TextBlock Text="gain " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBlock Style="{StaticResource GainCycle}"
-                                   Text="{Binding SensorAs7343Gain, StringFormat='{}{0}×'}">
-                            <TextBlock.InputBindings>
-                                <MouseBinding MouseAction="LeftClick" Command="{Binding CycleAs7343GainCommand}"/>
-                            </TextBlock.InputBindings>
-                        </TextBlock>
-                        <TextBlock Text=" · " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBox Style="{StaticResource StripEdit}" Width="25"
-                                 Text="{Binding SensorAs7343IntMs, UpdateSourceTrigger=LostFocus}"/>
-                        <TextBlock Text=" ms     " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBlock Text="AS7263  " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
-                        <TextBlock Text="gain " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBlock Style="{StaticResource GainCycle}"
-                                   Text="{Binding SensorAs7263Gain, StringFormat='{}{0}×'}">
-                            <TextBlock.InputBindings>
-                                <MouseBinding MouseAction="LeftClick" Command="{Binding CycleAs7263GainCommand}"/>
-                            </TextBlock.InputBindings>
-                        </TextBlock>
-                        <TextBlock Text="     " FontFamily="Cascadia Code" FontSize="11"/>
-                        <TextBlock Text="Fluor  " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
-                        <TextBox Style="{StaticResource StripEdit}" Width="30"
-                                 Text="{Binding SensorFluorCurrentMa, UpdateSourceTrigger=LostFocus}"/>
-                        <TextBlock Text=" mA · " FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBox Style="{StaticResource StripEdit}" Width="28"
-                                 Text="{Binding SensorFluorDurationMs, UpdateSourceTrigger=LostFocus}"/>
-                        <TextBlock Text=" ms" FontFamily="Cascadia Code" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
-                    </StackPanel>
+                        CornerRadius="6" Padding="10,5" Margin="0,0,0,8">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="343" Style="{StaticResource StripSensorTag}" Margin="0,0,4,0"/>
+                            <TextBlock Text="gain" Style="{StaticResource StripLabel}"/>
+                            <TextBlock Style="{StaticResource GainCycle}" Text="{Binding As7343GainDisplay}" Margin="3,0,0,0" VerticalAlignment="Center">
+                                <TextBlock.InputBindings>
+                                    <MouseBinding MouseAction="LeftClick" Command="{Binding CycleAs7343GainCommand}"/>
+                                </TextBlock.InputBindings>
+                            </TextBlock>
+                            <TextBlock Text="atime" Style="{StaticResource StripLabel}" Margin="8,0,0,0"/>
+                            <ui:TextBox Style="{StaticResource StripValueEdit}"
+                                        Text="{Binding Live343Atime, UpdateSourceTrigger=LostFocus}"/>
+                            <TextBlock Text="astep" Style="{StaticResource StripLabel}" Margin="8,0,0,0"/>
+                            <ui:TextBox Style="{StaticResource StripValueEdit}" Width="34"
+                                        Text="{Binding Live343Astep, UpdateSourceTrigger=LostFocus}"/>
+                            <Border Style="{StaticResource LedPill}">
+                                <Border.InputBindings>
+                                    <MouseBinding MouseAction="LeftClick" Command="{Binding ToggleLed343Command}"/>
+                                </Border.InputBindings>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse>
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse" BasedOn="{StaticResource LedDot}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Led343On}" Value="True">
+                                                        <Setter Property="Fill" Value="#1D9E75"/>
+                                                        <Setter Property="Stroke" Value="#1D9E75"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock Text="LED" Style="{StaticResource StripLabel}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="263" Style="{StaticResource StripSensorTag}"/>
+                            <TextBlock Text="gain" Style="{StaticResource StripLabel}"/>
+                            <TextBlock Style="{StaticResource GainCycle}" Text="{Binding As7263GainDisplay}" Margin="3,0,0,0" VerticalAlignment="Center">
+                                <TextBlock.InputBindings>
+                                    <MouseBinding MouseAction="LeftClick" Command="{Binding CycleAs7263GainCommand}"/>
+                                </TextBlock.InputBindings>
+                            </TextBlock>
+                            <TextBlock Text="int" Style="{StaticResource StripLabel}" Margin="8,0,0,0"/>
+                            <ui:TextBox Style="{StaticResource StripValueEdit}"
+                                        Text="{Binding Live263Int, UpdateSourceTrigger=LostFocus}"/>
+                            <Border Style="{StaticResource LedPill}">
+                                <Border.InputBindings>
+                                    <MouseBinding MouseAction="LeftClick" Command="{Binding ToggleLed263Command}"/>
+                                </Border.InputBindings>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse>
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse" BasedOn="{StaticResource LedDot}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Led263On}" Value="True">
+                                                        <Setter Property="Fill" Value="#1D9E75"/>
+                                                        <Setter Property="Stroke" Value="#1D9E75"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock Text="LED" Style="{StaticResource StripLabel}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <StackPanel Orientation="Horizontal" Opacity="0.4" IsEnabled="False"
+                                        ToolTip="No fluorescence hardware yet" Margin="14,0,0,0">
+                                <TextBlock Text="Fluor 450nm" Style="{StaticResource StripLabel}" Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
+                                <Border Style="{StaticResource LedPill}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Style="{StaticResource LedDot}"/>
+                                        <TextBlock Text="LED" Style="{StaticResource StripLabel}"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <ui:Button Content="↺" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   FontSize="12" Padding="5,2"
+                                   ToolTip="Refresh live device state"
+                                   Command="{Binding RefreshDeviceStateCommand}"
+                                   IsEnabled="{Binding CanRefreshDeviceState}"/>
+                    </Grid>
                 </Border>
 
                 <ctrl:SpectrumTileStrip Margin="0,0,0,12"/>

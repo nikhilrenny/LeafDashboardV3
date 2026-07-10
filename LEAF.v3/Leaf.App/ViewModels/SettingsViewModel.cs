@@ -35,9 +35,13 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _serialConnected;
     [ObservableProperty] private int _as7343Integration;
     [ObservableProperty] private int _as7343Gain;
+    // AS7263 gain — raw register code 0-3 (1x/3.7x/16x/64x), NOT a multiplier.
+    // See As7263GainInfo. ComboBox binds SelectedIndex to this directly.
     [ObservableProperty] private int _as7263Gain;
     [ObservableProperty] private int _flourPulseCurrent;
     [ObservableProperty] private int _flourPulseDuration;
+
+    public string[] As7263GainLabels => As7263GainInfo.Labels;
 
     // ── Simulator ────────────────────────────────────────────────────────────
     [ObservableProperty] private double _simChlorophyll;
@@ -81,7 +85,9 @@ public partial class SettingsViewModel : ObservableObject
         SerialPort = s.SerialPort ?? "";
         As7343Integration = s.As7343IntegrationMs > 0 ? s.As7343IntegrationMs : 50;
         As7343Gain = s.As7343Gain > 0 ? s.As7343Gain : 4;
-        As7263Gain = s.As7263Gain > 0 ? s.As7263Gain : 4;
+        // As7263Gain is a raw code 0-3 — 0 is a legitimate value (1x), not "unset".
+        // SettingsStore.Load() already migrates/defaults it, so just take it as-is.
+        As7263Gain = s.As7263Gain;
         FlourPulseCurrent = s.FluorPulseCurrentMa > 0 ? s.FluorPulseCurrentMa : 700;
         FlourPulseDuration = s.FluorPulseDurationMs > 0 ? s.FluorPulseDurationMs : 500;
 
@@ -213,6 +219,15 @@ public partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(ConnectLabel));
         Save();
     }
+
+    [RelayCommand]
+    private void OpenDeviceControl() => new Views.DeviceControlWindow().Show();
+
+    [RelayCommand]
+    private void OpenCommLog() => new Views.CommLogWindow().Show();
+
+    [RelayCommand]
+    private void OpenCaptureLog() => new Views.CaptureLogWindow().Show();
 
     [RelayCommand]
     private void SetMatrixFormula(string f) =>

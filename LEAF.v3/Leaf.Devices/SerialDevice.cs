@@ -1,12 +1,27 @@
 using System.IO.Ports;
-using System.Text.Json;
 using Leaf.Core;
 
 namespace Leaf.Devices;
 
 /// <summary>
-/// UART serial device — line-delimited JSON, one in-flight command at a time.
-/// Protocol: see docs/v1_protocol.md
+/// UART serial device speaking the real AMS_control_test.c wire protocol —
+/// plain-text, one command per line, one response per line. Mirrors
+/// AMSController in tools/ams_control_center.py; port to C# kept 1:1
+/// deliberately so behaviour matches the proven Python tool.
+///
+/// Protocol (firmware/NRF/nrf_sensortest/src/examples/AMS_control_test.c):
+///   PING                        -> OK PING <fw> <version>
+///   CAP                         -> OK CAP v1,v2,...,v19
+///   GET <343|263> <attr>        -> OK GET <target> <attr> <value>
+///   SET <343|263> <attr> <val>  -> OK SET
+///   AG [max]                    -> OK AG <settled_gain>
+///   LED <343|263> ON [drive]    -> OK LED
+///   LED <343|263> OFF           -> OK LED
+///   CAL                         -> OK CAL f1,f2,f3,f4,f5,f6
+///   (anything else)             -> ERR <reason>
+///
+/// Only one command may be in flight at a time (enforced by _lock) — the
+/// firmware itself is single-threaded over one UART line buffer.
 /// </summary>
 public sealed class SerialDevice : IDevice, IDisposable
 {
@@ -25,9 +40,13 @@ public sealed class SerialDevice : IDevice, IDisposable
         _port = new SerialPort(portName, baudRate, Parity.None, 8, StopBits.One)
         {
             NewLine      = "\n",
-            ReadTimeout  = 5000,   // ms — throws TimeoutException on stall
+            ReadTimeout  = 5000,   // ms — firmware CAP can take ~400ms+, leave headroom
             WriteTimeout = 2000,
             Encoding     = System.Text.Encoding.UTF8,
+            DtrEnable    = true,   // firmware blocks in its boot loop (blinking red LED)
+                                   // until it sees DTR asserted over USB CDC — .NET's
+                                   // SerialPort defaults this to false, so without it
+                                   // Open() "succeeds" but the board never reaches READY.
         };
         _port.Open();
     }
@@ -41,80 +60,148 @@ public sealed class SerialDevice : IDevice, IDisposable
         _lock.Dispose();
     }
 
-    // ── IDevice.ReadAsync ─────────────────────────────────────────────────────
-    public async Task<IReadOnlyDictionary<ChannelId, double>> ReadAsync(
-        CancellationToken ct = default)
+    // ── Comm log — feeds a separate popup log window ─────────────────────────
+    // LogEntry fires from a background thread (Task.Run below) — subscribers
+    // must marshal to the UI thread themselves (Dispatcher.Invoke) before
+    // touching any WPF collection/control. RecentLog gives a freshly-opened
+    // log window immediate history instead of starting blank.
+    public sealed record CommLogEntry(DateTime Timestamp, string Direction, string Text);
+
+    public event Action<CommLogEntry>? LogEntry;
+
+    private readonly object _logGate = new();
+    private readonly Queue<CommLogEntry> _logBuffer = new();
+    private const int LogCapacity = 500;
+
+    public IReadOnlyList<CommLogEntry> RecentLog
     {
-        if (!IsConnected)
-            return new Dictionary<ChannelId, double>();
+        get { lock (_logGate) return _logBuffer.ToArray(); }
+    }
+
+    private void Log(string direction, string text)
+    {
+        var entry = new CommLogEntry(DateTime.Now, direction, text);
+        lock (_logGate)
+        {
+            _logBuffer.Enqueue(entry);
+            while (_logBuffer.Count > LogCapacity) _logBuffer.Dequeue();
+        }
+        LogEntry?.Invoke(entry);
+    }
+
+    // ── Raw command result ───────────────────────────────────────────────────
+    public sealed record CmdResult(bool Ok, string Raw, string? Error = null);
+
+    private async Task<CmdResult> SendAsync(string line, CancellationToken ct = default)
+    {
+        if (!IsConnected) return new CmdResult(false, "", "not connected");
 
         await _lock.WaitAsync(ct);
         try
         {
-            var line = await Task.Run(() =>
+            return await Task.Run(() =>
             {
-                _port!.WriteLine("{\"cmd\":\"read\"}");
-                return _port.ReadLine();          // blocks up to ReadTimeout ms
-            }, ct);
+                _port!.DiscardInBuffer();
+                Log("TX", line);
+                _port.WriteLine(line);
+                string raw;
+                try { raw = _port.ReadLine(); }
+                catch (TimeoutException) { Log("RX", "<timeout>"); return new CmdResult(false, "", "timeout"); }
 
-            return ParseResponse(line);
+                raw = raw.Trim();
+                Log("RX", raw);
+                if (raw.StartsWith("ERR", StringComparison.Ordinal))
+                    return new CmdResult(false, raw, raw.Length > 4 ? raw[4..] : "");
+                return new CmdResult(raw.StartsWith("OK", StringComparison.Ordinal), raw);
+            }, ct);
         }
-        catch (OperationCanceledException) { return new Dictionary<ChannelId, double>(); }
-        catch (TimeoutException)           { return new Dictionary<ChannelId, double>(); }
-        catch (InvalidOperationException)  { return new Dictionary<ChannelId, double>(); } // port closed mid-read
+        catch (OperationCanceledException) { return new CmdResult(false, "", "cancelled"); }
+        catch (InvalidOperationException)  { return new CmdResult(false, "", "port closed"); }
         finally { _lock.Release(); }
+    }
+
+    // ── Control surface — mirrors AMSController methods 1:1 ─────────────────
+    public Task<CmdResult> PingAsync(CancellationToken ct = default) => SendAsync("PING", ct);
+
+    /// <summary>Raw CAP for display in the Device Control panel only — does
+    /// NOT go through Capture/CaptureStore. Real captures still go through
+    /// IDevice.ReadAsync via the normal Measure-tab flow.</summary>
+    public Task<CmdResult> CaptureRawAsync(CancellationToken ct = default) => SendAsync("CAP", ct);
+
+    public Task<CmdResult> AutogainAsync(int maxGain = 10, CancellationToken ct = default) =>
+        SendAsync($"AG {maxGain}", ct);
+
+    public Task<CmdResult> GetAttrAsync(string target, string attr, CancellationToken ct = default) =>
+        SendAsync($"GET {Code(target)} {attr}", ct);
+
+    public Task<CmdResult> SetAttrAsync(string target, string attr, int value, CancellationToken ct = default) =>
+        SendAsync($"SET {Code(target)} {attr} {value}", ct);
+
+    public Task<CmdResult> SetLedAsync(string target, bool on, int? drive = null, CancellationToken ct = default) =>
+        SendAsync(on
+            ? (drive.HasValue ? $"LED {Code(target)} ON {drive}" : $"LED {Code(target)} ON")
+            : $"LED {Code(target)} OFF", ct);
+
+    public Task<CmdResult> GetCalibrationAsync(CancellationToken ct = default) => SendAsync("CAL", ct);
+
+    private static string Code(string target) => target switch
+    {
+        "as7343" or "343" => "343",
+        "as7263" or "263" => "263",
+        _ => target,
+    };
+
+    /// <summary>Maps a friendly 1–10 drive scale onto each chip's real
+    /// LED_DRIVE register range — AS7343 is 7-bit (0–127), AS7263 is
+    /// 2-bit (0–3). Matches linearize_led_drive() in ams_control_center.py.</summary>
+    public static int LinearizeLedDrive(string target, int friendly)
+    {
+        friendly = Math.Clamp(friendly, 1, 10);
+        int rawMax = (target is "as7343" or "343") ? 127 : 3;
+        return (int)Math.Round((friendly - 1) / 9.0 * rawMax);
+    }
+
+    // ── IDevice.ReadAsync — issues CAP, parses the 19-value CSV response ────
+    public async Task<IReadOnlyDictionary<ChannelId, double>> ReadAsync(CancellationToken ct = default)
+    {
+        var result = await SendAsync("CAP", ct);
+        return result.Ok ? ParseCapture(result.Raw) : new Dictionary<ChannelId, double>();
+    }
+
+    // CAP response order — see as7343_map[] + the AS7263 loop in
+    // AMS_control_test.c:
+    //   13 AS7343 values: F1,F2,FZ,F3,F4,F5,FY,F6,FXL,F7,F8,Clear(VIS_1),NIR_855
+    //   6  AS7263 values: R(610),S(680),T(730),U(760),V(810),W(860)
+    // Fluorescence (F0/Fm) is never sent — no fluorescence firmware yet, so
+    // those keys are simply absent; Capture's dictionary model tolerates that.
+    // NOTE: "Clear" here is the AS7343's broadband VIS_1 duplicate channel
+    // from its SMUX readout cycle, not a literally-named Clear register —
+    // see ADR 013. The true Flicker-Detect (FD) channel is never sent at all.
+    private static readonly ChannelId[] CaptureOrder =
+    [
+        ChannelId.AS7343_F1_405, ChannelId.AS7343_F2_425, ChannelId.AS7343_FZ_450,
+        ChannelId.AS7343_F3_475, ChannelId.AS7343_F4_515, ChannelId.AS7343_F5_550,
+        ChannelId.AS7343_FY_555, ChannelId.AS7343_F6_600, ChannelId.AS7343_FXL_640,
+        ChannelId.AS7343_F7_690, ChannelId.AS7343_F8_745, ChannelId.AS7343_Clear,
+        ChannelId.AS7343_NIR_855,
+        ChannelId.AS7263_R_610, ChannelId.AS7263_S_680, ChannelId.AS7263_T_730,
+        ChannelId.AS7263_U_760, ChannelId.AS7263_V_810, ChannelId.AS7263_W_860,
+    ];
+
+    private static IReadOnlyDictionary<ChannelId, double> ParseCapture(string raw)
+    {
+        // raw: "OK CAP 123,456,...,789"
+        var result = new Dictionary<ChannelId, double>();
+        var afterCmd = raw.Length > 7 ? raw[7..] : ""; // strip "OK CAP "
+        var parts = afterCmd.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        for (int i = 0; i < parts.Length && i < CaptureOrder.Length; i++)
+            if (double.TryParse(parts[i], out var v))
+                result[CaptureOrder[i]] = v;
+        return result;
     }
 
     // ── Utilities ─────────────────────────────────────────────────────────────
     /// <summary>Returns available COM port names, sorted.</summary>
     public static string[] GetAvailablePorts() =>
         SerialPort.GetPortNames().OrderBy(p => p).ToArray();
-
-    // ── Response parsing ──────────────────────────────────────────────────────
-    private static IReadOnlyDictionary<ChannelId, double> ParseResponse(string line)
-    {
-        try
-        {
-            using var doc = JsonDocument.Parse(line.Trim());
-            var root = doc.RootElement;
-
-            if (!root.TryGetProperty("ok", out var ok) || !ok.GetBoolean())
-                return new Dictionary<ChannelId, double>();
-
-            var result = new Dictionary<ChannelId, double>();
-            foreach (var (key, id) in ChannelKeyMap)
-                if (root.TryGetProperty(key, out var val))
-                    result[id] = val.GetDouble();
-
-            return result;
-        }
-        catch (JsonException) { return new Dictionary<ChannelId, double>(); }
-    }
-
-    // JSON key → ChannelId mapping (matches v1_protocol.md short-key table)
-    private static readonly (string Key, ChannelId Id)[] ChannelKeyMap =
-    [
-        ("F1",     ChannelId.AS7343_F1_405),
-        ("F2",     ChannelId.AS7343_F2_425),
-        ("FZ",     ChannelId.AS7343_FZ_450),
-        ("F3",     ChannelId.AS7343_F3_475),
-        ("F4",     ChannelId.AS7343_F4_515),
-        ("F5",     ChannelId.AS7343_F5_550),
-        ("FY",     ChannelId.AS7343_FY_555),
-        ("F6",     ChannelId.AS7343_F6_600),
-        ("FXL",    ChannelId.AS7343_FXL_640),
-        ("F7",     ChannelId.AS7343_F7_690),
-        ("F8",     ChannelId.AS7343_F8_745),
-        ("NIR855", ChannelId.AS7343_NIR_855),
-        ("Clr",    ChannelId.AS7343_Clear),
-        ("NIR",    ChannelId.AS7343_NIR),
-        ("R",      ChannelId.AS7263_R_610),
-        ("S",      ChannelId.AS7263_S_680),
-        ("T",      ChannelId.AS7263_T_730),
-        ("U",      ChannelId.AS7263_U_760),
-        ("V",      ChannelId.AS7263_V_810),
-        ("W",      ChannelId.AS7263_W_860),
-        ("F0",     ChannelId.Fluor_F0),
-        ("Fm",     ChannelId.Fluor_Fm),
-    ];
 }

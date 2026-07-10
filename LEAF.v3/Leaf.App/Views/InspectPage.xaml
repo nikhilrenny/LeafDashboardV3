@@ -1,4 +1,4 @@
-﻿<Page x:Class="Leaf.Views.InspectPage"
+<Page x:Class="Leaf.Views.InspectPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -51,10 +51,14 @@
                                    Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
                         <TextBlock Text="{Binding As7263Context}" FontFamily="Cascadia Code" FontSize="11"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBlock Text="     Fluor  " FontFamily="Cascadia Code" FontSize="11"
-                                   Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
-                        <TextBlock Text="{Binding FluorContext}" FontFamily="Cascadia Code" FontSize="11"
-                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock Text="     " FontFamily="Cascadia Code" FontSize="11"/>
+                        <StackPanel Orientation="Horizontal" Opacity="0.4"
+                                    ToolTip="No fluorescence hardware yet — this reading is inert">
+                            <TextBlock Text="Fluor  " FontFamily="Cascadia Code" FontSize="11"
+                                       Foreground="{ui:ThemeResource TextFillColorDisabledBrush}"/>
+                            <TextBlock Text="{Binding FluorContext}" FontFamily="Cascadia Code" FontSize="11"
+                                       Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                        </StackPanel>
                         <TextBlock Text="     ·     " FontFamily="Cascadia Code" FontSize="11"
                                    Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
                         <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,5,0">
@@ -141,7 +145,16 @@
                                 <TextBlock Text="{Binding CaptureScoreLabel}" Style="{StaticResource Lbl}"/>
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="3,0">
+                        <Border Grid.Column="1" Margin="3,0">
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasFluorescence}" Value="False">
+                                            <Setter Property="Opacity" Value="0.4"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Lbl}" Text="Fm / F0 ratio"/>
                                 <TextBlock Text="{Binding FmF0Text}" FontSize="20" FontWeight="SemiBold"
@@ -160,7 +173,16 @@
                                 <TextBlock Text="healthy ≥ 3×" Style="{StaticResource Lbl}"/>
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="2" Style="{StaticResource Card}" Margin="3,0">
+                        <Border Grid.Column="2" Margin="3,0">
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasFluorescence}" Value="False">
+                                            <Setter Property="Opacity" Value="0.4"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Lbl}" Text="φ Photochemistry"/>
                                 <TextBlock Text="{Binding PhiPText}" FontSize="20" FontWeight="SemiBold"

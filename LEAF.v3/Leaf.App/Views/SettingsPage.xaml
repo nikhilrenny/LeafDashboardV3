@@ -84,8 +84,20 @@
                                            Command="{Binding ConnectSerialCommand}"/>
                             </StackPanel>
                         </Grid>
+                        <!-- Raw control surface + comm/capture log popups -->
+                        <Grid Margin="0,0,0,12" IsEnabled="{Binding IsSerial}">
+                            <TextBlock Text="Raw device control" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <ui:Button Content="Device Control" FontSize="11" Padding="8,4"
+                                           Command="{Binding OpenDeviceControlCommand}"/>
+                                <ui:Button Content="Comm Log" FontSize="11" Padding="8,4" Margin="6,0,0,0"
+                                           Command="{Binding OpenCommLogCommand}"/>
+                                <ui:Button Content="Capture Log" FontSize="11" Padding="8,4" Margin="6,0,0,0"
+                                           Command="{Binding OpenCaptureLogCommand}"/>
+                            </StackPanel>
+                        </Grid>
                         <!-- AS7343 integration -->
-                        <Grid Margin="0,0,0,8">
+                        <Grid Margin="0,0,0,8" IsEnabled="{Binding IsSimulator}">
                             <TextBlock Text="AS7343 integration (ms)" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <ui:TextBox HorizontalAlignment="Right" Width="80"
                                         Text="{Binding As7343Integration, UpdateSourceTrigger=LostFocus}"
@@ -101,25 +113,22 @@
                                 <sys:Int32>64</sys:Int32>
                             </ComboBox>
                         </Grid>
-                        <!-- AS7263 gain -->
+                        <!-- AS7263 gain — real steps 1x/3.7x/16x/64x, SelectedIndex = raw code -->
                         <Grid Margin="0,0,0,8">
                             <TextBlock Text="AS7263 gain" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <ComboBox HorizontalAlignment="Right" Width="80"
-                                      SelectedItem="{Binding As7263Gain}">
-                                <sys:Int32>4</sys:Int32>
-                                <sys:Int32>16</sys:Int32>
-                                <sys:Int32>64</sys:Int32>
-                            </ComboBox>
+                                      ItemsSource="{Binding As7263GainLabels}"
+                                      SelectedIndex="{Binding As7263Gain}"/>
                         </Grid>
                         <!-- Fluor pulse current -->
-                        <Grid Margin="0,0,0,8">
+                        <Grid Margin="0,0,0,8" IsEnabled="{Binding IsSimulator}">
                             <TextBlock Text="Fluor pulse current (mA)" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <ui:TextBox HorizontalAlignment="Right" Width="80"
                                         Text="{Binding FlourPulseCurrent, UpdateSourceTrigger=LostFocus}"
                                         FontFamily="Cascadia Code"/>
                         </Grid>
                         <!-- Fluor pulse duration -->
-                        <Grid>
+                        <Grid IsEnabled="{Binding IsSimulator}">
                             <TextBlock Text="Fluor pulse duration (ms)" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <ui:TextBox HorizontalAlignment="Right" Width="80"
                                         Text="{Binding FlourPulseDuration, UpdateSourceTrigger=LostFocus}"
@@ -130,7 +139,7 @@
 
                 <!-- ── SIMULATOR ── -->
                 <TextBlock Style="{StaticResource SecLabel}" Text="SIMULATOR"/>
-                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" IsEnabled="{Binding IsSimulator}">
                     <StackPanel>
                         <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>

@@ -3,72 +3,88 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <Border Style="{StaticResource Card}" BorderThickness="3,0,0,0" BorderBrush="#BA7517">
-        <StackPanel>
-            <TextBlock Style="{StaticResource SecLabel}" Text="ENERGY PARTITIONING"/>
-            <TextBlock FontSize="11" Margin="0,-4,0,12"
-                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}">Three fates of every absorbed photon</TextBlock>
-            <Grid Margin="0,0,0,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="44"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                        <TextBlock FontSize="12">Photochemistry</TextBlock>
-                        <TextBlock Text="  φP" FontFamily="Cascadia Code" FontSize="11"
-                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
+        <Grid>
+            <StackPanel>
+                <TextBlock Style="{StaticResource SecLabel}" Text="ENERGY PARTITIONING"/>
+                <TextBlock FontSize="11" Margin="0,-4,0,12"
+                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}">Three fates of every absorbed photon</TextBlock>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="44"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock FontSize="12">Photochemistry</TextBlock>
+                            <TextBlock Text="  φP" FontFamily="Cascadia Code" FontSize="11"
+                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
+                        </StackPanel>
+                        <ProgressBar Value="{Binding PhiP}" Maximum="1" Height="7"
+                                     Foreground="#1D9E75" Background="#18808080" BorderThickness="0"/>
                     </StackPanel>
-                    <ProgressBar Value="{Binding PhiP}" Maximum="1" Height="7"
-                                 Foreground="#1D9E75" Background="#18808080" BorderThickness="0"/>
-                </StackPanel>
-                <TextBlock Grid.Column="1" Text="{Binding PhiPPct}" FontFamily="Cascadia Code"
-                           FontSize="14" FontWeight="Medium" Foreground="#1D9E75"
-                           HorizontalAlignment="Right" VerticalAlignment="Center"/>
-            </Grid>
-            <Grid Margin="0,0,0,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="44"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                        <TextBlock FontSize="12">Heat dissipation (NPQ)</TextBlock>
-                        <TextBlock Text="  φNPQ" FontFamily="Cascadia Code" FontSize="11"
-                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding PhiPPct}" FontFamily="Cascadia Code"
+                               FontSize="14" FontWeight="Medium" Foreground="#1D9E75"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="44"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock FontSize="12">Heat dissipation (NPQ)</TextBlock>
+                            <TextBlock Text="  φNPQ" FontFamily="Cascadia Code" FontSize="11"
+                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
+                        </StackPanel>
+                        <ProgressBar Value="{Binding PhiNpq}" Maximum="1" Height="7"
+                 Foreground="#BA7517" Background="#18808080" BorderThickness="0"
+                 Minimum="0"/>
                     </StackPanel>
-                    <ProgressBar Value="{Binding PhiNpq}" Maximum="1" Height="7"
-             Foreground="#BA7517" Background="#18808080" BorderThickness="0"
-             Minimum="0"/>
-                </StackPanel>
-                <TextBlock Grid.Column="1" Text="{Binding PhiNpqPct}" FontFamily="Cascadia Code"
-                           FontSize="14" FontWeight="Medium" Foreground="#BA7517"
-                           HorizontalAlignment="Right" VerticalAlignment="Center"/>
-            </Grid>
-            <Grid Margin="0,0,0,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="44"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                        <TextBlock FontSize="12">Fluorescence re-emission</TextBlock>
-                        <TextBlock Text="  φF" FontFamily="Cascadia Code" FontSize="11"
-                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding PhiNpqPct}" FontFamily="Cascadia Code"
+                               FontSize="14" FontWeight="Medium" Foreground="#BA7517"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="44"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock FontSize="12">Fluorescence re-emission</TextBlock>
+                            <TextBlock Text="  φF" FontFamily="Cascadia Code" FontSize="11"
+                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
+                        </StackPanel>
+                        <ProgressBar Value="{Binding PhiF}" Maximum="1" Height="7"
+                                     Foreground="#3A7BD5" Background="#18808080" BorderThickness="0"/>
                     </StackPanel>
-                    <ProgressBar Value="{Binding PhiF}" Maximum="1" Height="7"
-                                 Foreground="#3A7BD5" Background="#18808080" BorderThickness="0"/>
+                    <TextBlock Grid.Column="1" Text="{Binding PhiFPct}" FontFamily="Cascadia Code"
+                               FontSize="14" FontWeight="Medium" Foreground="#3A7BD5"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+                <TextBlock Text="{Binding EnergySummary}" Style="{StaticResource Lbl}"
+               FontFamily="Cascadia Code" TextWrapping="Wrap" Margin="0,4,0,2"/>
+                <TextBlock Text="{Binding EnergySource}" Style="{StaticResource Lbl}"
+               FontFamily="Cascadia Code" Margin="0,0,0,8"/>
+                <TextBlock FontSize="11" LineHeight="17" TextWrapping="Wrap"
+                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
+                           Text="NPQ ≈ 0 under dark adaptation — φNPQ requires PAM actinic illumination (hardware bring-up)."/>
+            </StackPanel>
+
+            <!-- Empty state — no fluorescence data on this capture (no fluorescence hardware yet) -->
+            <Border Background="{ui:ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    CornerRadius="8"
+                    Visibility="{Binding NoFluorescence, Converter={StaticResource BTV}}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="No fluorescence data" FontSize="12" FontWeight="Medium"
+                               HorizontalAlignment="Center"
+                               Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock Text="Fluorescence hardware not fitted yet" FontSize="11"
+                               HorizontalAlignment="Center" Margin="0,4,0,0"
+                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
                 </StackPanel>
-                <TextBlock Grid.Column="1" Text="{Binding PhiFPct}" FontFamily="Cascadia Code"
-                           FontSize="14" FontWeight="Medium" Foreground="#3A7BD5"
-                           HorizontalAlignment="Right" VerticalAlignment="Center"/>
-            </Grid>
-            <TextBlock Text="{Binding EnergySummary}" Style="{StaticResource Lbl}"
-           FontFamily="Cascadia Code" TextWrapping="Wrap" Margin="0,4,0,2"/>
-            <TextBlock Text="{Binding EnergySource}" Style="{StaticResource Lbl}"
-           FontFamily="Cascadia Code" Margin="0,0,0,8"/>
-            <TextBlock FontSize="11" LineHeight="17" TextWrapping="Wrap"
-                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                       Text="NPQ ≈ 0 under dark adaptation — φNPQ requires PAM actinic illumination (hardware bring-up)."/>
-        </StackPanel>
+            </Border>
+        </Grid>
     </Border>
 </UserControl>

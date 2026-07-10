@@ -92,7 +92,18 @@ public partial class MeasurePage : Page
         plot.Axes.Bottom.MajorTickStyle.Length = 0;
         plot.Axes.Bottom.MinorTickStyle.Length = 0;
         plot.Axes.Left.IsVisible = false;
-        plot.Axes.SetLimitsY(0, 1.05);
+        // Bar.Value is the raw sensor register count, not a pre-normalized
+        // 0-1 reflectance fraction — a fixed 0-1.05 Y range clips almost
+        // every real capture flat (either at the ceiling for any non-trivial
+        // count, or flat-zero for a near-dark/LED-off capture). Autoscale to
+        // the capture's own max instead, so bar heights reflect real
+        // relative magnitude. 1.35x (not 1.15x) leaves headroom for the
+        // marker circle + label text drawn above the tallest bar (peak/
+        // trough/inflect annotations) so they don't clip against the plot
+        // edge. Floor of 1.0 avoids a degenerate zero-height scale on an
+        // all-zero (e.g. LED off) capture.
+        double maxVal = bars.Count > 0 ? bars.Max(b => b.Value) : 0;
+        plot.Axes.SetLimitsY(0, Math.Max(maxVal * 1.35, 1.0));
 
         DrawAnnotations(plot, capture.Channels);
         SpectrumPlot.Refresh();

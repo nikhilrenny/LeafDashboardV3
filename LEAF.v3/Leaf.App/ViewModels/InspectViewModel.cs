@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Leaf.Core.Engines;
 using Leaf.Core.Services;
 using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
@@ -12,6 +13,9 @@ public sealed class ChannelRow
     public string Name { get; init; } = "";
     public string Wavelength { get; init; } = "—";
     public string ValueText { get; init; } = "";
+    // New: calibrated relative reflectance, "—" until a real dark+white
+    // pair exists (CaptureStore.HasCalibration). See ReflectanceEngine.
+    public string ReflectancePct { get; init; } = "—";
     public double HeadroomFraction { get; init; }
     public string HeadroomPct { get; init; } = "";
     public double SnrDb { get; init; }
@@ -60,6 +64,17 @@ public partial class InspectViewModel : ObservableObject
 
     public bool NoCapture => !HasCapture;
 
+    // True only when a real dark+white pair exists — see ReflectanceEngine.
+    // Distinct from DarkFrameStale/WhiteRefStale (which are about *age*,
+    // not *existence*, of the reference frames).
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NoCalibration))]
+    private bool _hasCalibration = false;
+
+    public bool NoCalibration => !HasCalibration;
+
+    private IReadOnlyDictionary<ChannelId, double>? _reflectance;
+
     // Spectral tiles (kept for stress matrix + FluorescenceCard bindings)
     [ObservableProperty] private string _greenPeak = "—";
     [ObservableProperty] private string _greenPeakSub = "reflectance maximum";
@@ -77,9 +92,13 @@ public partial class InspectViewModel : ObservableObject
     [ObservableProperty] private string _f0Display = "—";
     [ObservableProperty] private string _fmDisplay = "—";
     [ObservableProperty] private string _fvDisplay = "—";
-    [ObservableProperty] private bool _hasFluorescence = false;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NoFluorescence))]
+    private bool _hasFluorescence = false;
     [ObservableProperty] private double _f0Value = 0;
     [ObservableProperty] private double _fmValue = 0;
+
+    public bool NoFluorescence => !HasFluorescence;
 
     // Quality tiles
     [ObservableProperty] private int _captureScore = 0;
@@ -143,6 +162,11 @@ public partial class InspectViewModel : ObservableObject
             if (e.PropertyName is nameof(CaptureStore.DarkFrameTime)
                                or nameof(CaptureStore.WhiteFrameTime))
                 UpdateContextStrip();
+            // Reference frames changed — recompute reflectance for whatever
+            // capture is currently shown, don't wait for a new selection.
+            if (e.PropertyName is nameof(CaptureStore.DarkFrameChannels)
+                               or nameof(CaptureStore.WhiteFrameChannels))
+                Refresh(CaptureStore.Instance.Selected);
         };
     }
 
@@ -153,6 +177,13 @@ public partial class InspectViewModel : ObservableObject
         CaptureId = capture.CaptureId;
         Timestamp = capture.CapturedAtUtc.ToLocalTime().ToString("HH:mm:ss");
         var ch = capture.Channels;
+
+        var store = CaptureStore.Instance;
+        HasCalibration = store.HasCalibration;
+        _reflectance = HasCalibration
+            ? ReflectanceEngine.Compute(ch, store.DarkFrameChannels!, store.WhiteFrameChannels!)
+            : null;
+
         UpdateContextStrip();
         UpdateTiles(ch);
         UpdateFluorescence(ch);
@@ -168,6 +199,7 @@ public partial class InspectViewModel : ObservableObject
         GreenPeak = RedTrough = FvFm = RedEdge = "—";
         F0Display = FmDisplay = FvDisplay = "—";
         FvFmHealthy = FvFmMild = HasFluorescence = ShowDarkWarn = false;
+        HasCalibration = false; _reflectance = null;
         FvFmStatus = ""; _fvFmValue = -1;
         FmF0Text = PhiPText = "—"; FmF0Healthy = false;
         PhiP = PhiNpq = PhiF = PhiPFraction = F0Value = FmValue = 0;
@@ -185,7 +217,8 @@ public partial class InspectViewModel : ObservableObject
     {
         var s = SettingsStore.Load();
         As7343Context = $"gain {s.As7343Gain}× · {s.As7343IntegrationMs} ms";
-        As7263Context = $"gain {s.As7263Gain}×";
+        // AS7263Gain is a raw code 0-3 (1x/3.7x/16x/64x) — see As7263GainInfo.
+        As7263Context = $"gain {As7263GainInfo.Label(s.As7263Gain)}";
         FluorContext = $"{s.FluorPulseCurrentMa} mA · {s.FluorPulseDurationMs} ms";
 
         int staleMin = Math.Max(1, s.CcmStalenessMinutes);
@@ -238,7 +271,7 @@ public partial class InspectViewModel : ObservableObject
         if (!ch.TryGetValue(ChannelId.Fluor_F0, out var f0) ||
             !ch.TryGetValue(ChannelId.Fluor_Fm, out var fm) || fm <= 0)
         {
-            HasFluorescence = false; FvFm = "—"; FvFmStatus = "";
+            HasFluorescence = false; FvFm = "—"; FvFmStatus = "no fluorescence hardware";
             FvFmHealthy = FvFmMild = false; _fvFmValue = -1;
             FmF0Text = "—"; FmF0Healthy = false; F0Value = FmValue = 0;
             PhiP = PhiNpq = PhiF = PhiPFraction = 0;
@@ -266,20 +299,36 @@ public partial class InspectViewModel : ObservableObject
         EnergySource = $"derived from Fv/Fm = {ratio:F2}";
     }
 
+    // AS7343 and AS7263 channel registers are raw 16-bit ADC counts
+    // (0-65535 per their datasheets) — NOT pre-normalized 0-1 values. This
+    // is a conservative absolute ceiling, not the tighter, settings-
+    // dependent real saturation point (as7343_max_counts() =
+    // (ATIME+1)x(ASTEP+1), still unverified against the full datasheet —
+    // see project notes). A channel can show "ok" here while still being
+    // practically saturated for its current ATIME/ASTEP. Fluorescence
+    // channels are simulator-only synthetic values already in a 0-1-ish
+    // domain and are left unscaled.
+    private const double RawFullScale = 65535.0;
+
     private void UpdateChannelRows(IReadOnlyDictionary<ChannelId, double> ch)
     {
         As7343Rows.Clear(); As7263Rows.Clear(); FluorRows.Clear();
         foreach (var meta in ChannelRegistry.All)
         {
             if (!ch.TryGetValue(meta.Id, out var val)) continue;
-            double v01 = Math.Clamp(val, 0.0, 1.0), headroom = 1.0 - v01;
+            double fullScale = meta.Source == Source.Fluorescence ? 1.0 : RawFullScale;
+            double v01 = Math.Clamp(val / fullScale, 0.0, 1.0), headroom = 1.0 - v01;
             double snr = v01 > 1e-4 ? Math.Clamp(20.0 * Math.Log10(v01 / Noise), 0.0, 50.0) : 0.0;
             var flag = headroom < 0.05 ? ChannelFlag.NearSat : snr < 15.0 ? ChannelFlag.Low : ChannelFlag.Ok;
+            string reflPct = "—";
+            if (_reflectance is not null && _reflectance.TryGetValue(meta.Id, out var r))
+                reflPct = $"{r * 100:F0}%";
             var row = new ChannelRow
             {
                 Name = meta.Name,
                 Wavelength = meta.WavelengthNm.HasValue ? $"{meta.WavelengthNm} nm" : "—",
-                ValueText = $"{v01:F3}",
+                ValueText = $"{val:F0}",
+                ReflectancePct = reflPct,
                 HeadroomFraction = headroom,
                 HeadroomPct = $"{headroom * 100:F0}%",
                 SnrDb = snr,
@@ -329,9 +378,19 @@ public partial class InspectViewModel : ObservableObject
                 StatusClass = slope >= 0 ? "ok" : "warn",
             });
         }
-        if (ch.TryGetValue(ChannelId.AS7343_F4_515, out var r515) && ch.TryGetValue(ChannelId.AS7343_FY_555, out var r555))
+
+        // PRI: only computed against calibrated reflectance now, not raw
+        // counts — a ratio of two raw ADC values isn't a meaningful PRI
+        // (both scale with gain/exposure together, so it "looks" stable,
+        // but it's not the physical quantity PRI is supposed to be).
+        // Shows "—" rather than a plausible-looking but meaningless number
+        // when no dark+white pair exists yet.
+        if (_reflectance is not null &&
+            _reflectance.TryGetValue(ChannelId.AS7343_F4_515, out var refl515) &&
+            _reflectance.TryGetValue(ChannelId.AS7343_FY_555, out var refl555))
         {
-            double denom = r515 + r555, pri = denom > 1e-6 ? (r515 - r555) / denom : 0;
+            double denom = refl515 + refl555;
+            double pri = Math.Abs(denom) > 1e-6 ? (refl515 - refl555) / denom : 0;
             bool ok = pri is >= -0.15 and <= 0.05;
             StressSignals.Add(new StressSignal
             {
@@ -341,6 +400,17 @@ public partial class InspectViewModel : ObservableObject
                 StatusClass = ok ? "ok" : "warn",
             });
         }
+        else
+        {
+            StressSignals.Add(new StressSignal
+            {
+                Signal = "Light-use efficiency",
+                Value = "—",
+                Status = "needs dark+white ref",
+                StatusClass = "warn",
+            });
+        }
+
         if (ch.TryGetValue(ChannelId.Fluor_F0, out var f0s) && ch.TryGetValue(ChannelId.Fluor_Fm, out var fms) && f0s > 1e-9)
         {
             double r = fms / f0s;

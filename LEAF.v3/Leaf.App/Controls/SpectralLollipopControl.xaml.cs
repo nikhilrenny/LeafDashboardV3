@@ -50,6 +50,13 @@ public partial class SpectralLollipopControl : UserControl
         var visible = Channels.Where(id => ch.ContainsKey(id)).ToList();
         double step = (w - padL - padR) / visible.Count;
 
+        // val is a raw sensor register count, not a pre-normalized 0-1
+        // fraction — normalize against this capture's own max so the
+        // lollipop heights (and % labels) reflect real relative magnitude
+        // instead of clipping off-canvas for any non-trivial reading.
+        double maxVal = visible.Count > 0 ? visible.Max(id => ch[id]) : 0;
+        maxVal = Math.Max(maxVal, 1e-9);
+
         // Baseline
         var bl = new Line
         {
@@ -67,11 +74,12 @@ public partial class SpectralLollipopControl : UserControl
             var id = visible[i];
             var meta = ChannelRegistry.ById[id];
             double val = ch[id];
+            double norm = val / maxVal;
             double x = padL + (i + 0.5) * step;
             bool filled = meta.Source == Source.AS7343;
             var color = WavelengthToColor(meta.WavelengthNm ?? 700);
 
-            double circleY = padTop + plotH * (1.0 - val);
+            double circleY = padTop + plotH * (1.0 - norm);
             const double r = 5;
 
             // Stem
@@ -94,8 +102,10 @@ public partial class SpectralLollipopControl : UserControl
             Canvas.SetTop(circle, circleY - r);
             LollipopCanvas.Children.Add(circle);
 
-            // Value above circle
-            AddText($"{val * 100:F0}", x, circleY - r - 13, 9, "#FFFFFF", centered: true);
+            // Value above circle — % of this capture's max channel, not an
+            // absolute reflectance percentage (raw counts have no fixed
+            // full-scale reference exposed here).
+            AddText($"{norm * 100:F0}", x, circleY - r - 13, 9, "#FFFFFF", centered: true);
 
             // Wavelength below baseline
             if (meta.WavelengthNm.HasValue)

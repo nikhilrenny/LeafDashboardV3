@@ -118,6 +118,7 @@
                         <GridViewColumn Header="Channel"  Width="110" DisplayMemberBinding="{Binding Name}"/>
                         <GridViewColumn Header="λ"        Width="90"  DisplayMemberBinding="{Binding Wavelength}"/>
                         <GridViewColumn Header="Raw" Width="80" DisplayMemberBinding="{Binding ValueText}"/>
+                        <GridViewColumn Header="Refl%" Width="70" DisplayMemberBinding="{Binding ReflectancePct}"/>
                         <GridViewColumn Header="Headroom" Width="200" CellTemplate="{StaticResource HeadroomCell}"/>
                         <GridViewColumn Header="Head%"    Width="76"  DisplayMemberBinding="{Binding HeadroomPct}"/>
                         <GridViewColumn Header="SNR dB"   Width="90"  CellTemplate="{StaticResource SnrCell}"/>
@@ -136,6 +137,7 @@
                         <GridViewColumn Header="Channel"  Width="110" DisplayMemberBinding="{Binding Name}"/>
                         <GridViewColumn Header="λ"        Width="90"  DisplayMemberBinding="{Binding Wavelength}"/>
                         <GridViewColumn Header="Raw" Width="80" DisplayMemberBinding="{Binding ValueText}"/>
+                        <GridViewColumn Header="Refl%" Width="70" DisplayMemberBinding="{Binding ReflectancePct}"/>
                         <GridViewColumn Header="Headroom" Width="200" CellTemplate="{StaticResource HeadroomCell}"/>
                         <GridViewColumn Header="Head%"    Width="76"  DisplayMemberBinding="{Binding HeadroomPct}"/>
                         <GridViewColumn Header="SNR dB"   Width="90"  CellTemplate="{StaticResource SnrCell}"/>
@@ -154,6 +156,7 @@
                         <GridViewColumn Header="Channel"  Width="110" DisplayMemberBinding="{Binding Name}"/>
                         <GridViewColumn Header="λ"        Width="90"  DisplayMemberBinding="{Binding Wavelength}"/>
                         <GridViewColumn Header="Raw" Width="80" DisplayMemberBinding="{Binding ValueText}"/>
+                        <GridViewColumn Header="Refl%" Width="70" DisplayMemberBinding="{Binding ReflectancePct}"/>
                         <GridViewColumn Header="Headroom" Width="200" CellTemplate="{StaticResource HeadroomCell}"/>
                         <GridViewColumn Header="Head%"    Width="76"  DisplayMemberBinding="{Binding HeadroomPct}"/>
                         <GridViewColumn Header="SNR dB"   Width="90"  CellTemplate="{StaticResource SnrCell}"/>

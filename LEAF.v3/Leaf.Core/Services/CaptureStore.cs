@@ -21,6 +21,8 @@ public sealed class CaptureStore : INotifyPropertyChanged
 
     private DateTime? _darkFrameTime;
     private DateTime? _whiteFrameTime;
+    private IReadOnlyDictionary<ChannelId, double>? _darkFrameChannels;
+    private IReadOnlyDictionary<ChannelId, double>? _whiteFrameChannels;
 
     public DateTime? DarkFrameTime
     {
@@ -33,6 +35,30 @@ public sealed class CaptureStore : INotifyPropertyChanged
         get => _whiteFrameTime;
         set { _whiteFrameTime = value; OnPropertyChanged(); }
     }
+
+    /// <summary>Full 19-channel raw snapshot from the dark reference capture
+    /// (LED off). Null until TakeDarkFrame has actually captured — was
+    /// previously never populated at all (timestamp-only bug, see ADR
+    /// calibration entries).</summary>
+    public IReadOnlyDictionary<ChannelId, double>? DarkFrameChannels
+    {
+        get => _darkFrameChannels;
+        set { _darkFrameChannels = value; OnPropertyChanged(); }
+    }
+
+    /// <summary>Full 19-channel raw snapshot from the white reference
+    /// capture (LED on, PTFE/paper target). Null until TakeWhiteRef has
+    /// actually captured.</summary>
+    public IReadOnlyDictionary<ChannelId, double>? WhiteFrameChannels
+    {
+        get => _whiteFrameChannels;
+        set { _whiteFrameChannels = value; OnPropertyChanged(); }
+    }
+
+    /// <summary>True only when both reference frames have real captured
+    /// data behind them — the precondition for ReflectanceEngine to
+    /// produce meaningful output.</summary>
+    public bool HasCalibration => DarkFrameChannels is not null && WhiteFrameChannels is not null;
 
     public void Add(Capture c)
     {
